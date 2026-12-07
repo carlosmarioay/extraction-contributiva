@@ -15,3 +15,7 @@ Foco del repo: `Normativa de Cumplimiento de los Documentos Tributarios Electró
 3. Se genera el `.html` con el mismo nombre.
 
 Ver reglas en [`SKILL.md`](./SKILL.md).
+
+## Release (HTML + MD)
+
+El `.md` amigable para LLMs se genera automáticamente al publicar un release: `python convertir_md.py` produce `dist/*.md` y el workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) adjunta el `.html` y el `.md` al release. Para probar sin publicar: pestaña Actions → `Adjuntar HTML y MD al release` → `Run workflow`.
