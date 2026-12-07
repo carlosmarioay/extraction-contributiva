@@ -14,7 +14,7 @@ Pero en el PDF (página 8) dice `Sujetos obligados`. Es un error de extracción.
 
 ## Qué cambias (solo el `.html`, nunca el PDF)
 
-Opción rápida (recomendada): abre el `.html` en el navegador, pon la fecha, pulsa `Activar modo revisión`, haz clic en los bloques que cotejaste y pulsa `Descargar HTML marcado`. Reemplaza el archivo con el descargado.
+Opción rápida (recomendada): `uv sync` una vez, luego `uv run python revisar_app.py`, pon la fecha, activa el modo revisión, haz clic en los bloques que cotejaste y pulsa `Guardar en archivo`. Queda guardado en el momento, solo falta comitear.
 
 Manual: corrige solo el texto exacto del PDF y marca cada bloque:
 

@@ -24,10 +24,54 @@ Solo 2 niveles, con CSS distinto y **no son parte del PDF**. El % **se calcula s
 <p data-rev="ok" data-fecha="2026-12-07">MINISTERIO DE HACIENDA</p>
 ```
 
-En cada PR solo tienes que:
+En cada PR solo tienes que (con o sin herramienta):
 
-1. Abrir el HTML, poner la fecha, activar `Modo revisión` y hacer clic en los bloques que cotejaste (o en su check). Se marcan solos en verde.
-2. Pulsar `Descargar HTML marcado` y reemplazar el archivo con el descargado.
-3. El % se recalcula solo. No edites el % a mano.
+1. Marcar lo cotejado: con la app (`python revisar_app.py`) o a mano (ver abajo). Se pinta verde y el % se recalcula solo.
+2. Comitear.
+
+## Cómo usar la herramienta (`revisar_app.py`) — opcional
+
+La herramienta es **opcional**: facilita marcar y guardar, pero **no es necesario usarla**. Puedes editar a mano respetando este formato para que el conteo salga bien:
+
+- Agrega `data-rev="ok" data-fecha="AAAA-MM-DD"` en la etiqueta de apertura del bloque (`<p>`, `<h1>`, `<td>`, etc.), sin tocar el texto:
+```html
+<p data-rev="ok" data-fecha="2026-12-07">MINISTERIO DE HACIENDA</p>
+```
+- No toques el banner `.revision-humana` ni el `%`: el JS los recalcula solo al cargar contando los `data-rev="ok"`.
+- Sin marca = pendiente. No inventes atributos ni cambies el orden de las etiquetas.
+
+Si la usas, es un wrapper de escritorio con el documento renderizado (PySide6 + Chromium embebido). Sin navegador externo, sin servidor, sin sandbox: ves el HTML tal cual, marcas con clic y guarda directo al archivo.
+
+### Opción A — con uv (recomendada, ambiente reproducible)
+
+Una sola vez:
+
+```sh
+uv sync
+```
+
+Cada vez:
+
+```sh
+uv run python revisar_app.py
+```
+
+### Opción B — con tu Python (sin uv)
+
+```sh
+pip install PySide6
+python revisar_app.py
+```
+
+### Uso (igual en ambas opciones)
+
+1. Pon la `Fecha` y pulsa `Activar modo revisión`.
+2. Haz clic en cada bloque que cotejaste contra el PDF. Se pinta verde con `✓ verificado`. Otro clic lo desmarca.
+3. Pulsa `Guardar en archivo`. Parchea el `.html` en disco (solo agrega `data-rev="ok" data-fecha="..."`, sin reformatear) y recarga la vista.
+4. Revisa con `git diff` (deben salir solo tus líneas) y comitea.
+
+Notas:
+- No edites el `%` a mano, lo recalcula el JS al cargar.
+- Cuando llegue a `100%`, cambia `⚠️` por `✅` en el bloque global.
 
 No uses esos bloques para contenido normativo, solo para el estado.

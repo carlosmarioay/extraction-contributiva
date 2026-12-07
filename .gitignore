@@ -1,6 +1,7 @@
 __pycache__/
 .DS_Store
 Thumbs.db
+.venv/
 # Herramientas locales: no versionar
 .playwright-mcp/
 *.log

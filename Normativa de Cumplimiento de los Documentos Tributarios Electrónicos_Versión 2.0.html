@@ -142,16 +142,17 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
 </head>
 <body>
 <!-- NOTA DE REVISIÓN HUMANA: no es parte del PDF. El % lo recalcula el JS contando [data-rev="ok"]. -->
-<div class="revision-humana" role="note" aria-label="Estado de revisión humana" data-revision="0.05" data-total="8386" data-verificados="4" data-pendientes="8382" data-fecha="2026-12-07">
-  <strong>⚠️ Revisión humana: <span class="revision-pct">0.05%</span></strong><span class="revision-detalle"> — 4 de 8386 bloques verificados (8382 pendientes).</span>
-  <small class="revision-meta">Última actualización: 2026-12-07 · Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.</small>
+<div class="revision-humana" role="note" aria-label="Estado de revisión humana" data-revision="0.06" data-total="8386" data-verificados="5" data-pendientes="8381" data-fecha="2026-12-07">
+  <strong>⚠️ Revisión humana: <span class="revision-pct">0.06%</span></strong><span class="revision-detalle"> — 5 de 8386 bloques verificados (8381 pendientes).</span>
+  <small class="revision-meta">Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.</small>
 </div>
 <!-- HERRAMIENTA DE REVISIÓN: no es parte del PDF. Solo facilita marcar y generar datos para el PR. -->
 <div id="herramienta-revision" role="note" aria-label="Herramienta de revisión">
-  <strong>🛠️ Herramienta de revisión</strong> — activa el modo, haz clic en lo que ya cotejaste y descarga.
+  <strong>🛠️ Herramienta de revisión</strong> — activa el modo, haz clic en lo que ya cotejaste y guarda.
   <br>
   <label>Fecha <input id="rev-fecha" type="date" value="2026-12-07"></label>
   <button id="rev-modo" type="button">Activar modo revisión</button>
+  <button id="rev-guardar" type="button">Guardar en archivo</button>
   <button id="rev-descargar" type="button">Descargar HTML marcado</button>
   <span id="rev-contador"></span>
 </div>
@@ -162,7 +163,7 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
 <p data-rev="ok" data-fecha="2026-12-07">25 de mayo de 2026</p>
 </section>
 <section class="page" data-page="2" aria-label="Página 2">
-<h1>ÍNDICE</h1>
+<h1 data-rev="ok" data-fecha="2026-12-07">ÍNDICE</h1>
 <table>
 <tbody>
 <tr><td>1.</td><td>Objeto</td><td>7</td></tr>
@@ -3814,6 +3815,7 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
       el.addEventListener('click', function (ev) {
         if (!document.body.classList.contains('modo-revision')) return;
         if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'BUTTON')) return;
+        ev.stopPropagation();
         var b = el.querySelector(':scope > .chk-rev input');
         var nuevo = !el.hasAttribute('data-rev');
         if (b) b.checked = nuevo;
@@ -3821,14 +3823,17 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
       });
     });
   }
-  function descargar() {
+  function htmlLimpio() {
     calc();
     var clon = document.documentElement.cloneNode(true);
     clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
     clon.querySelector('body').classList.remove('modo-revision');
     var btn = clon.querySelector('#rev-modo');
     if (btn) { btn.textContent = 'Activar modo revisión'; btn.classList.remove('activo'); }
-    var html = '<!DOCTYPE html>\n' + clon.outerHTML;
+    return '<!DOCTYPE html>\n' + clon.outerHTML;
+  }
+  function descargar() {
+    var html = htmlLimpio();
     var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -3837,10 +3842,27 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
+  function guardar() {
+    // Parche quirúrgico: la GUI envía página+índice+fecha y el archivo se edita sin reformatear
+    var marcas = [];
+    document.querySelectorAll('section.page').forEach(function (sec) {
+      var pag = sec.getAttribute('data-page');
+      var items = sec.querySelectorAll('p,h1,h2,h3,h4,li,td,th');
+      items.forEach(function (el, i) {
+        if (el.hasAttribute('data-rev')) marcas.push({ pagina: pag, indice: i, fecha: el.getAttribute('data-fecha') || datosHerramienta().fecha });
+      });
+    });
+    var cont = document.getElementById('rev-contador');
+    fetch('/__guardar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ marcas: marcas }) })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { if (cont) cont.textContent = t + ' — ya puedes comitear'; })
+      .catch(function () { descargar(); });
+  }
   function init() {
     calc();
     var bm = document.getElementById('rev-modo'); if (bm) bm.addEventListener('click', activarModo);
     var bd = document.getElementById('rev-descargar'); if (bd) bd.addEventListener('click', descargar);
+    var bg = document.getElementById('rev-guardar'); if (bg) bg.addEventListener('click', guardar);
     var i = document.getElementById('rev-fecha'); if (i) i.addEventListener('change', calc);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
