@@ -26,8 +26,8 @@ Solo 2 niveles, con CSS distinto y **no son parte del PDF**. El % **se calcula s
 
 En cada PR solo tienes que:
 
-1. Abrir el HTML, poner la fecha en la `🛠️ Herramienta de revisión`, activar `Modo revisión` y marcar los checks. El botón `Copiar datos para PR` te da la lista + el HTML con `data-rev="ok"` para pegar.
-2. El JS recalcula el global al cargar. No edites el % a mano.
-3. Cuando llegue a `100%`, cambiar `⚠️` por `✅` en el bloque global.
+1. Abrir el HTML, poner la fecha, activar `Modo revisión` y hacer clic en los bloques que cotejaste (o en su check). Se marcan solos en verde.
+2. Pulsar `Descargar HTML marcado` y reemplazar el archivo con el descargado.
+3. El % se recalcula solo. No edites el % a mano.
 
 No uses esos bloques para contenido normativo, solo para el estado.

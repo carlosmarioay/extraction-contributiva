@@ -14,7 +14,7 @@ Pero en el PDF (página 8) dice `Sujetos obligados`. Es un error de extracción.
 
 ## Qué cambias (solo el `.html`, nunca el PDF)
 
-Opción rápida (recomendada): abre el `.html` en el navegador, pon la fecha en la `🛠️ Herramienta de revisión`, pulsa `Activar modo revisión`, marca los checks de los bloques que cotejaste y pulsa `Copiar datos para PR`. Te genera la lista + el HTML con `data-rev` listo para pegar.
+Opción rápida (recomendada): abre el `.html` en el navegador, pon la fecha, pulsa `Activar modo revisión`, haz clic en los bloques que cotejaste y pulsa `Descargar HTML marcado`. Reemplaza el archivo con el descargado.
 
 Manual: corrige solo el texto exacto del PDF y marca cada bloque:
 

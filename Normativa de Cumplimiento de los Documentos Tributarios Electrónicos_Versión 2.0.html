@@ -135,9 +135,9 @@ code {
   cursor: pointer;
 }
 #herramienta-revision button.activo { background: #2563eb; color: #fff; }
-#rev-salida { width: 100%; min-height: 90px; margin-top: 6px; font-size: 9pt; }
 .chk-rev { display: none; margin-right: 6px; background: #eff6ff; border: 1px solid #2563eb; border-radius: 4px; padding: 0 4px; font-size: 9pt; }
 body.modo-revision .chk-rev { display: inline-block; }
+body.modo-revision .page p, body.modo-revision .page h1, body.modo-revision .page h2, body.modo-revision .page h3, body.modo-revision .page h4, body.modo-revision .page li, body.modo-revision .page td, body.modo-revision .page th { cursor: pointer; border-radius: 4px; }
 body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
 </head>
 <body>
@@ -148,13 +148,12 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
 </div>
 <!-- HERRAMIENTA DE REVISIÓN: no es parte del PDF. Solo facilita marcar y generar datos para el PR. -->
 <div id="herramienta-revision" role="note" aria-label="Herramienta de revisión">
-  <strong>🛠️ Herramienta de revisión</strong> — activa el modo, marca con los checks y copia los datos para el PR.
+  <strong>🛠️ Herramienta de revisión</strong> — activa el modo, haz clic en lo que ya cotejaste y descarga.
   <br>
   <label>Fecha <input id="rev-fecha" type="date" value="2026-12-07"></label>
   <button id="rev-modo" type="button">Activar modo revisión</button>
-  <button id="rev-generar" type="button">Copiar datos para PR</button>
+  <button id="rev-descargar" type="button">Descargar HTML marcado</button>
   <span id="rev-contador"></span>
-  <textarea id="rev-salida" readonly placeholder="Aquí saldrán los bloques marcados listos para pegar en el PR…"></textarea>
 </div>
 <section class="page" data-page="1" aria-label="Página 1">
 <p data-rev="ok" data-fecha="2026-12-07">MINISTERIO DE HACIENDA</p>
@@ -3764,7 +3763,6 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
 (function () {
   // Calcula % contando bloques SIN marca: total - verificados = pendientes
   var SEL = '.page p, .page h1, .page h2, .page h3, .page h4, .page li, .page td, .page th';
-  var iniciales = null;
   function calc() {
     var all = document.querySelectorAll(SEL);
     var ok = document.querySelectorAll('.page [data-rev="ok"]');
@@ -3788,6 +3786,13 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
     var fe = (document.getElementById('rev-fecha') || {}).value || new Date().toISOString().slice(0, 10);
     return { fecha: fe };
   }
+  function marcar(el, estado) {
+    var d = datosHerramienta();
+    var box = el.querySelector(':scope > .chk-rev input');
+    if (estado) { el.setAttribute('data-rev', 'ok'); el.setAttribute('data-fecha', d.fecha); if (box) box.checked = true; }
+    else { el.removeAttribute('data-rev'); el.removeAttribute('data-fecha'); if (box) box.checked = false; }
+    calc();
+  }
   function activarModo() {
     var on = document.body.classList.toggle('modo-revision');
     var btn = document.getElementById('rev-modo');
@@ -3801,55 +3806,41 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
       var box = document.createElement('input');
       box.type = 'checkbox';
       box.checked = el.hasAttribute('data-rev');
-      box.addEventListener('change', function () {
-        var d = datosHerramienta();
-        if (box.checked) { el.setAttribute('data-rev', 'ok'); el.setAttribute('data-fecha', d.fecha); }
-        else { el.removeAttribute('data-rev'); el.removeAttribute('data-fecha'); }
-        calc();
-      });
+      box.addEventListener('click', function (ev) { ev.stopPropagation(); });
+      box.addEventListener('change', function () { marcar(el, box.checked); });
       lab.appendChild(box);
       lab.appendChild(document.createTextNode(' revisar'));
       el.insertBefore(lab, el.firstChild);
+      el.addEventListener('click', function (ev) {
+        if (!document.body.classList.contains('modo-revision')) return;
+        if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'BUTTON')) return;
+        var b = el.querySelector(':scope > .chk-rev input');
+        var nuevo = !el.hasAttribute('data-rev');
+        if (b) b.checked = nuevo;
+        marcar(el, nuevo);
+      });
     });
   }
-  function textoBloque(el) {
-    var sec = el.closest('section.page');
-    var pag = sec ? sec.getAttribute('data-page') : '?';
-    var tag = el.tagName.toLowerCase();
-    var clon = el.cloneNode(true);
+  function descargar() {
+    calc();
+    var clon = document.documentElement.cloneNode(true);
     clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
-    var txt = (clon.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-    return '- [p.' + pag + '] <' + tag + '> "' + txt + '"';
-  }
-  function generarPR() {
-    var d = datosHerramienta();
-    var actuales = Array.prototype.slice.call(document.querySelectorAll('.page [data-rev="ok"]'));
-    var nuevos = iniciales ? actuales.filter(function (el) { return iniciales.indexOf(el) === -1; }) : actuales;
-    var lista = nuevos.length ? nuevos : actuales;
-    var lineas = lista.map(textoBloque).join('\n');
-    var html = lista.map(function (el) {
-      var clon = el.cloneNode(true);
-      var c = clon.querySelector('.chk-rev'); if (c) c.remove();
-      // quita checks anidados por seguridad
-      clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
-      clon.setAttribute('data-rev', 'ok'); clon.setAttribute('data-fecha', d.fecha);
-      return clon.outerHTML;
-    }).join('\n');
-    var out = 'Bloques revisados (' + lista.length + ')\n'
-      + 'Fecha: ' + d.fecha + '\n\n'
-      + lineas + '\n\n'
-      + 'Pegar en el HTML (reemplazar bloques correspondientes):\n'
-      + html + '\n\n'
-      + 'Verificado contra PDF, sin parafrasear.';
-    var area = document.getElementById('rev-salida');
-    if (area) { area.value = out; area.select(); }
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(out).catch(function () {}); }
+    clon.querySelector('body').classList.remove('modo-revision');
+    var btn = clon.querySelector('#rev-modo');
+    if (btn) { btn.textContent = 'Activar modo revisión'; btn.classList.remove('activo'); }
+    var html = '<!DOCTYPE html>\n' + clon.outerHTML;
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = document.title.replace(/[^\w\-áéíóúñ]+/gi, '-').slice(0, 80) + '.html';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   function init() {
     calc();
-    iniciales = Array.prototype.slice.call(document.querySelectorAll('.page [data-rev="ok"]'));
     var bm = document.getElementById('rev-modo'); if (bm) bm.addEventListener('click', activarModo);
-    var bg = document.getElementById('rev-generar'); if (bg) bg.addEventListener('click', generarPR);
+    var bd = document.getElementById('rev-descargar'); if (bd) bd.addEventListener('click', descargar);
     var i = document.getElementById('rev-fecha'); if (i) i.addEventListener('change', calc);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
