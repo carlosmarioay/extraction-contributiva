@@ -4,7 +4,7 @@ Este repo mantiene la **versión HTML fiel y literal** de la *Normativa de Cumpl
 
 La primera extracción la generó una IA. Cada bloque del HTML se coteja a mano contra el PDF y se marca como revisado. El porcentaje global se calcula solo a partir de esas marcas.
 
-> ⚠️ **Revisión humana: 0.05%** — 4 de 8386 bloques verificados. Ver la nota amarilla arriba del `.html` y el proceso en [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+> ⚠️ **Revisión humana: 0.06%** — 5 de 8386 bloques verificados. Ver la nota amarilla arriba del `.html` y el proceso en [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Contenido
 
