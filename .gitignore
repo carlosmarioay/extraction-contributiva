@@ -1,0 +1,8 @@
+__pycache__/
+.DS_Store
+Thumbs.db
+# Herramientas locales: no versionar
+.playwright-mcp/
+*.log
+revision-*.png
+contar.py
