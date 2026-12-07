@@ -43,8 +43,16 @@ JS_MARCAS = """(function(){
     var pag=sec.getAttribute('data-page');
     var items=sec.querySelectorAll('p,h1,h2,h3,h4,li,td,th');
     items.forEach(function(el,i){
-      if(el.hasAttribute('data-rev'))
-        out.push({pagina:pag,indice:i,fecha:el.getAttribute('data-fecha')||''});
+      if(el.hasAttribute('data-rev')){
+        var editado = window.editados && window.editados.indexOf(el) !== -1;
+        var inner = null;
+        if(editado){
+          var clon = el.cloneNode(true);
+          clon.querySelectorAll('.chk-rev').forEach(function(n){n.remove()});
+          inner = clon.innerHTML;
+        }
+        out.push({pagina:pag,indice:i,fecha:el.getAttribute('data-fecha')||'',editado:editado,inner:inner});
+      }
     });
   });
   return JSON.stringify(out);
@@ -77,6 +85,52 @@ def aplicar_marcas(texto, marcas):
             return f"<{tag}{attrs} data-rev=\"ok\" data-fecha=\"{fecha}\">"
 
         return m.group(1) + TAG_RE.sub(parchear_tag, m.group("cuerpo"))
+
+    return SEC_RE.sub(parchear_sec, texto)
+
+
+def cierre_correspondiente(cuerpo, pos, tag):
+    tok = re.compile(r"</?" + tag + r"\b[^>]*>", re.I)
+    depth = 1
+    for m in tok.finditer(cuerpo, pos):
+        if m.group(0).startswith("</"):
+            depth -= 1
+        else:
+            depth += 1
+        if depth == 0:
+            return m.start(), m.end()
+    return None, None
+
+
+def aplicar_ediciones(texto, ediciones):
+    """Reemplaza el contenido interno de bloques corregidos (por página+índice)."""
+    por_pag = {}
+    for e in ediciones:
+        por_pag.setdefault(str(e["pagina"]), []).append(e)
+
+    def parchear_sec(m):
+        pag = m.group("pag")
+        if pag not in por_pag:
+            return m.group(0)
+        cuerpo = m.group("cuerpo")
+        spans = []
+        for t in TAG_RE.finditer(cuerpo):
+            tag = t.group(1).lower()
+            cs, ce = cierre_correspondiente(cuerpo, t.end(), tag)
+            if cs is None:
+                continue
+            spans.append((t.start(), t.end(), cs, ce, tag, t.group(2) or ""))
+        obj = {x["indice"]: x for x in por_pag[pag]}
+        nuevo = cuerpo
+        for idx in sorted(obj, reverse=True):
+            if idx >= len(spans):
+                continue
+            os_, oe, cs, ce, tag, attrs = spans[idx]
+            e = obj[idx]
+            if "data-rev" not in attrs:
+                attrs = attrs + f' data-rev="ok" data-fecha="{e.get("fecha", "")}"'
+            nuevo = nuevo[:os_] + f"<{tag}{attrs}>" + (e.get("inner") or "") + nuevo[cs:]
+        return m.group(1) + nuevo
 
     return SEC_RE.sub(parchear_sec, texto)
 
@@ -180,6 +234,9 @@ class RevisarApp(QMainWindow):
             marcas = []
         texto = HTML.read_text(encoding="utf-8")
         _, antes = contar(texto)
+        editadas = [m for m in marcas if m.get("editado") and m.get("inner") is not None]
+        if editadas:
+            texto = aplicar_ediciones(texto, editadas)
         texto = aplicar_marcas(texto, marcas)
         texto, ver, total = refrescar_banner(texto)
         HTML.write_text(texto, encoding="utf-8")

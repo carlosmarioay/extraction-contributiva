@@ -111,7 +111,7 @@ code {
   tr, img { break-inside: avoid; }
   .revision-humana { box-shadow: none; border: 2px solid #000; }
   .page [data-rev="ok"]::after { border: 1px solid #000; background: none; color: #000; }
-  #herramienta-revision, .chk-rev { display: none !important; }
+  #herramienta-revision, .chk-rev, #editor-bloque { display: none !important; }
 }
 /* Herramienta de revisión: no es parte del PDF, solo ayuda a marcar */
 #herramienta-revision {
@@ -138,7 +138,23 @@ code {
 .chk-rev { display: none; margin-right: 6px; background: #eff6ff; border: 1px solid #2563eb; border-radius: 4px; padding: 0 4px; font-size: 9pt; }
 body.modo-revision .chk-rev { display: inline-block; }
 body.modo-revision .page p, body.modo-revision .page h1, body.modo-revision .page h2, body.modo-revision .page h3, body.modo-revision .page h4, body.modo-revision .page li, body.modo-revision .page td, body.modo-revision .page th { cursor: pointer; border-radius: 4px; }
-body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
+body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }
+/* Editor de correcciones: no es parte del PDF */
+#editor-bloque {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  width: min(420px, calc(100% - 24px));
+  padding: 10px 14px;
+  background: #fff7ed;
+  border: 2px solid #c2410c;
+  border-radius: 8px;
+  color: #7c2d12;
+  font-size: 10pt;
+  z-index: 9999;
+}
+#editor-bloque textarea { width: 100%; min-height: 90px; font-size: 10pt; }
+#editor-bloque button { margin: 6px 6px 0 0; }</style>
 </head>
 <body>
 <!-- NOTA DE REVISIÓN HUMANA: no es parte del PDF. El % lo recalcula el JS contando [data-rev="ok"]. -->
@@ -3794,6 +3810,40 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
     else { el.removeAttribute('data-rev'); el.removeAttribute('data-fecha'); if (box) box.checked = false; }
     calc();
   }
+  window.editados = [];
+  function editorDialogo() {
+    var d = document.getElementById('editor-bloque');
+    if (d) return d;
+    d = document.createElement('div');
+    d.id = 'editor-bloque';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', 'Corregir bloque');
+    d.innerHTML = '<strong>Corregir bloque (cotejado contra el PDF)</strong>'
+      + '<textarea id="editor-texto"></textarea>'
+      + '<div><button id="editor-ok" type="button">Guardar corrección y marcar</button>'
+      + '<button id="editor-no" type="button">Cancelar</button></div>'
+      + '<small>Solo corrige lo que dice el PDF, sin parafrasear. Al guardar se marca como revisado.</small>';
+    document.body.appendChild(d);
+    return d;
+  }
+  var editorObjetivo = null;
+  function abrirEditor(el) {
+    editorObjetivo = el;
+    var clon = el.cloneNode(true);
+    clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
+    var d = editorDialogo();
+    d.style.display = 'block';
+    document.getElementById('editor-texto').value = clon.innerHTML;
+    document.getElementById('editor-ok').onclick = function () {
+      if (editorObjetivo) {
+        editorObjetivo.innerHTML = document.getElementById('editor-texto').value;
+        if (window.editados.indexOf(editorObjetivo) === -1) window.editados.push(editorObjetivo);
+        marcar(editorObjetivo, true);
+      }
+      d.style.display = 'none';
+    };
+    document.getElementById('editor-no').onclick = function () { d.style.display = 'none'; };
+  }
   function activarModo() {
     var on = document.body.classList.toggle('modo-revision');
     var btn = document.getElementById('rev-modo');
@@ -3812,6 +3862,11 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
       lab.appendChild(box);
       lab.appendChild(document.createTextNode(' revisar'));
       el.insertBefore(lab, el.firstChild);
+      el.addEventListener('dblclick', function (ev) {
+        if (!document.body.classList.contains('modo-revision')) return;
+        ev.stopPropagation();
+        abrirEditor(el);
+      });
       el.addEventListener('click', function (ev) {
         if (!document.body.classList.contains('modo-revision')) return;
         if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'BUTTON')) return;
@@ -3827,6 +3882,7 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
     calc();
     var clon = document.documentElement.cloneNode(true);
     clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
+    var ed = clon.querySelector('#editor-bloque'); if (ed) ed.remove();
     clon.querySelector('body').classList.remove('modo-revision');
     var btn = clon.querySelector('#rev-modo');
     if (btn) { btn.textContent = 'Activar modo revisión'; btn.classList.remove('activo'); }
@@ -3849,7 +3905,16 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
       var pag = sec.getAttribute('data-page');
       var items = sec.querySelectorAll('p,h1,h2,h3,h4,li,td,th');
       items.forEach(function (el, i) {
-        if (el.hasAttribute('data-rev')) marcas.push({ pagina: pag, indice: i, fecha: el.getAttribute('data-fecha') || datosHerramienta().fecha });
+        if (el.hasAttribute('data-rev')) {
+          var editado = window.editados.indexOf(el) !== -1;
+          var inner = null;
+          if (editado) {
+            var clon = el.cloneNode(true);
+            clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
+            inner = clon.innerHTML;
+          }
+          marcas.push({ pagina: pag, indice: i, fecha: el.getAttribute('data-fecha') || datosHerramienta().fecha, editado: editado, inner: inner });
+        }
       });
     });
     var cont = document.getElementById('rev-contador');

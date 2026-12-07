@@ -1,21 +1,31 @@
-# extraction-contributiva
+# Extracción contributiva — Normativa DTE verificada por humanos
 
-Skill para extracción literal de PDF a HTML, sin parafrasear.
+Este repo mantiene la **versión HTML fiel y literal** de la *Normativa de Cumplimiento de los Documentos Tributarios Electrónicos (v2.0)*, y su **verificación humana progresiva** contra el PDF original.
 
-Foco del repo: `Normativa de Cumplimiento de los Documentos Tributarios Electrónicos_Versión 2.0.pdf` → `.html` con el mismo nombre.
+La primera extracción la generó una IA. Cada bloque del HTML se coteja a mano contra el PDF y se marca como revisado. El porcentaje global se calcula solo a partir de esas marcas.
 
-> El `.html` actual es la primera versión generada con IA. Si ves un fallo, corrige directo ese fragmento del HTML.
+> ⚠️ **Revisión humana: 0.05%** — 4 de 8386 bloques verificados. Ver la nota amarilla arriba del `.html` y el proceso en [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
-> ⚠️ **Revisión humana** — ver nota amarilla arriba del `.html`. Se calcula solo con JS contando `data-rev="ok"` (4/8386 bloques). Ver `CONTRIBUTING.md`.
+## Contenido
 
-## Uso
+| Archivo | Qué es |
+|---|---|
+| `Normativa ... Versión 2.0.pdf` | Fuente oficial. **No se edita.** |
+| `Normativa ... Versión 2.0.html` | Extracción literal navegable + marcas de revisión (`data-rev="ok"`) y % automático por JS. |
+| `revisar_app.py` | App de escritorio (opcional) para ver, corregir y marcar bloques con clic. |
+| `convertir_md.py` | Genera `dist/*.md` (versión amigable para LLMs) desde el HTML. |
+| `EJEMPLO-CONTRIBUCION.md` | Ejemplo paso a paso de una contribución. |
 
-1. Activa la skill (`SKILL.md`).
-2. Indica el PDF.
-3. Se genera el `.html` con el mismo nombre.
+## Cómo contribuir
 
-Ver reglas en [`SKILL.md`](./SKILL.md).
+La app es **opcional**: puedes hacer todo a mano editando el `.html` (ver formato en `CONTRIBUTING.md`). Con app:
+
+1. `uv sync` una vez, luego `uv run python revisar_app.py`.
+2. Coteja contra el PDF: clic para marcar lo correcto; **doble clic para corregir** un error y se marca solo.
+3. `Guardar en archivo` y comitea. Un PR = una corrección. El % se recalcula solo.
+
+Reglas: no se edita el PDF, se mantienen las palabras originales, sin paráfrasis.
 
 ## Release (HTML + MD)
 
-El `.md` amigable para LLMs se genera automáticamente al publicar un release: `python convertir_md.py` produce `dist/*.md` y el workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) adjunta el `.html` y el `.md` al release. Para probar sin publicar: pestaña Actions → `Adjuntar HTML y MD al release` → `Run workflow`.
+Al publicar un release, el workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) genera el `.md` con `convertir_md.py` y adjunta el `.html` + el `.md` al release.

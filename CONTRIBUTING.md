@@ -24,6 +24,11 @@ Solo 2 niveles, con CSS distinto y **no son parte del PDF**. El % **se calcula s
 <p data-rev="ok" data-fecha="2026-12-07">MINISTERIO DE HACIENDA</p>
 ```
 
+3. Si encontraste un **error**: corrige el texto exacto según el PDF y luego márcalo con `data-rev` como cualquier bloque revisado:
+```html
+<tr data-rev="ok" data-fecha="2026-12-07"><td>2.1</td><td>Sujetos obligados</td><td>8</td></tr>
+```
+
 En cada PR solo tienes que (con o sin herramienta):
 
 1. Marcar lo cotejado: con la app (`python revisar_app.py`) o a mano (ver abajo). Se pinta verde y el % se recalcula solo.
@@ -66,8 +71,8 @@ python revisar_app.py
 ### Uso (igual en ambas opciones)
 
 1. Pon la `Fecha` y pulsa `Activar modo revisión`.
-2. Haz clic en cada bloque que cotejaste contra el PDF. Se pinta verde con `✓ verificado`. Otro clic lo desmarca.
-3. Pulsa `Guardar en archivo`. Parchea el `.html` en disco (solo agrega `data-rev="ok" data-fecha="..."`, sin reformatear) y recarga la vista.
+2. Haz clic en cada bloque correcto (se pinta verde). Si tiene un **error**, haz **doble clic**, corrige el texto según el PDF y guarda: se marca solo como revisado.
+3. Pulsa `Guardar en archivo`. Parchea el `.html` en disco (correcciones + `data-rev="ok" data-fecha="..."`, sin reformatear) y recarga la vista.
 4. Revisa con `git diff` (deben salir solo tus líneas) y comitea.
 
 Notas:
