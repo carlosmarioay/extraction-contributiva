@@ -3898,8 +3898,7 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  function guardar() {
-    // Parche quirúrgico: la GUI envía página+índice+fecha y el archivo se edita sin reformatear
+  window.recogerMarcas = function () {
     var marcas = [];
     document.querySelectorAll('section.page').forEach(function (sec) {
       var pag = sec.getAttribute('data-page');
@@ -3917,11 +3916,10 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }
         }
       });
     });
-    var cont = document.getElementById('rev-contador');
-    fetch('/__guardar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ marcas: marcas }) })
-      .then(function (r) { return r.text(); })
-      .then(function (t) { if (cont) cont.textContent = t + ' — ya puedes comitear'; })
-      .catch(function () { descargar(); });
+    return marcas;
+  };
+  function guardar() {
+    descargar();
   }
   function init() {
     calc();

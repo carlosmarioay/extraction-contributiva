@@ -3,10 +3,9 @@
 Uso:
     python convertir_md.py [archivo.html ...]
 
-Sin argumentos convierte todos los *.html de la carpeta (salvo el
-propio entorno). Genera dist/<nombre>.md con solo el contenido
-normativo: sin barras de revisión, sin herramienta, sin scripts.
-Solo librería estándar.
+Sin argumentos convierte todos los *.html de la carpeta. Genera
+dist/<nombre>.md con solo el contenido normativo: sin barras de
+revisión, sin herramienta, sin scripts. Solo librería estándar.
 """
 import html as ihtml
 import re
@@ -14,47 +13,18 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
+from bloques import TAGS, contar, progreso
+
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 
-TAG_RE = re.compile(r"<(p|h1|h2|h3|h4|li|td|th)\b([^>]*)>", re.I)
-SEC_RE = re.compile(
-    r'(<section\b[^>]*data-page="(?P<pag>\d+)"[^>]*>)(?P<cuerpo>.*?)(?=</section>|<section\b[^>]*data-page="\d+"|\Z)',
-    re.I | re.S,
-)
-
-
-def contar(texto):
-    cuerpos = "".join(m.group("cuerpo") for m in SEC_RE.finditer(texto))
-    total = len(TAG_RE.findall(cuerpos))
-    ver = len(re.findall(r'<(?:p|h1|h2|h3|h4|li|td|th)\b[^>]*data-rev="ok"', cuerpos, re.I))
-    return total, ver
-
-
-class Aplanador(HTMLParser):
-    """Aplana HTML de una celda/bloque a texto (br -> salto, resto se ignora)."""
-
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.partes = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "br":
-            self.partes.append("\n")
-
-    def handle_data(self, data):
-        self.partes.append(data)
-
-    def texto(self):
-        t = "".join(self.partes)
-        t = t.replace("\xa0", " ")
-        return re.sub(r"[ \t]+", " ", t).strip()
+HEADS = tuple(t for t in TAGS if t.startswith("h"))
+BLOQUES_TXT = ("p", "li")
 
 
 def plano(fragmento):
-    p = Aplanador()
-    p.feed(fragmento)
-    return p.texto()
+    s = re.sub(r"<[^>]+>", " ", fragmento)
+    return re.sub(r"\s+", " ", ihtml.unescape(s)).strip()
 
 
 class Documento(HTMLParser):
@@ -68,16 +38,6 @@ class Documento(HTMLParser):
         self._omitir = 0          # dentro de script/style
         self._pagina = None
 
-    # ---------- utilidades ----------
-    def _clase(self, attrs):
-        for k, v in attrs:
-            if k == "class":
-                return v or ""
-        return ""
-
-    def _dentro_tabla(self):
-        return self._tabla is not None
-
     # ---------- parseo ----------
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "style"):
@@ -86,14 +46,13 @@ class Documento(HTMLParser):
         if self._omitir:
             return
         d = dict(attrs)
-        if tag == "section" and "page" in (d.get("class", "")):
-            m = re.search(r'data-page="(\d+)"', self.get_starttag_text())
-            self._pagina = m.group(1) if m else "?"
+        if tag == "section" and "page" in d.get("class", "").split():
+            self._pagina = d.get("data-page", "?")
             self.bloques.append(("pagina", self._pagina))
             return
         if self._pagina is None:
             return  # fuera de contenido normativo
-        cls = self._clase(attrs)
+        cls = d.get("class", "")
         if "revision-humana" in cls or "herramienta-revision" in cls or "chk-rev" in cls:
             self._pila.append(("ignorar",))
             return
@@ -109,7 +68,7 @@ class Documento(HTMLParser):
         if tag == "br":
             self._texto("\n")
             return
-        if tag in ("h1", "h2", "h3", "h4", "p", "li"):
+        if tag in TAGS and tag not in ("td", "th"):
             self._pila.append((tag, []))
             return
         # inline (code, strong, span...): se conserva su texto
@@ -145,7 +104,7 @@ class Documento(HTMLParser):
         if top[0] == "inline":
             self._texto("".join(top[1]))
             return
-        if top[0] in ("h1", "h2", "h3", "h4", "p", "li"):
+        if top[0] in HEADS + BLOQUES_TXT:
             txt = self._limpia("".join(top[1]))
             if txt:
                 self.bloques.append((top[0], txt))
@@ -170,15 +129,14 @@ class Documento(HTMLParser):
     # ---------- markdown ----------
     def markdown(self, titulo, ver, total):
         pend = total - ver
-        pct = (ver / total * 100) if total else 0
         out = [f"# {titulo}", "",
-               f"> Revisión humana: {ver}/{total} bloques ({pct:.2f}%). "
+               f"> Revisión humana: {ver}/{total} bloques ({progreso(ver, total)}%). "
                "MD generado automáticamente desde el HTML para lectura de LLMs.",
                ""]
         for b in self.bloques:
             if b[0] == "pagina":
                 out += [f"<!-- página {b[1]} -->", ""]
-            elif b[0] in ("h1", "h2", "h3", "h4"):
+            elif b[0] in HEADS:
                 n = int(b[0][1])
                 for i, lin in enumerate(b[1].split("\n")):
                     lin = lin.strip()
@@ -223,7 +181,5 @@ def convertir(path: Path) -> Path:
 if __name__ == "__main__":
     archivos = [Path(a) for a in sys.argv[1:]] or sorted(ROOT.glob("*.html"))
     for a in archivos:
-        if a.name == "revisar_app.py":
-            continue
         d = convertir(a)
         print(f"{a.name} -> {d.relative_to(ROOT)}")
