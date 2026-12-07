@@ -13,20 +13,20 @@ Solo 2 niveles, con CSS distinto y **no son parte del PDF**. El % **se calcula s
 
 1. Bloque global `.revision-humana` arriba del todo (amarillo). El JS sobrescribe `.revision-pct`, `.revision-detalle` y `data-*`:
 ```html
-<div class="revision-humana" role="note" aria-label="Estado de revisión humana" data-revision="0.05" data-total="8386" data-verificados="4" data-pendientes="8382" data-fecha="2026-12-07" data-pr="1">
+<div class="revision-humana" role="note" aria-label="Estado de revisión humana" data-revision="0.05" data-total="8386" data-verificados="4" data-pendientes="8382" data-fecha="2026-12-07">
   <strong>⚠️ Revisión humana: <span class="revision-pct">0.05%</span></strong><span class="revision-detalle"> — 4 de 8386 bloques verificados (8382 pendientes).</span>
-  <small class="revision-meta">Última actualización: 2026-12-07 · PR #1 · Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.</small>
+  <small class="revision-meta">Última actualización: 2026-12-07 · Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.</small>
 </div>
 ```
 
-2. Marca por línea/bloque: añade `data-rev="ok" data-fecha="..." data-pr="..."` al `p`, `h1`, `h2`, `li`, `td/th` que ya cotejaste. No cambia el texto, solo agrega borde verde + etiqueta `✓ verificado (PR#N)` vía CSS `::after`:
+2. Marca por línea/bloque: añade `data-rev="ok" data-fecha="..."` al `p`, `h1`, `h2`, `li`, `td/th` que ya cotejaste. No cambia el texto, solo agrega borde verde + etiqueta `✓ verificado` vía CSS `::after`:
 ```html
-<p data-rev="ok" data-fecha="2026-12-07" data-pr="1">MINISTERIO DE HACIENDA</p>
+<p data-rev="ok" data-fecha="2026-12-07">MINISTERIO DE HACIENDA</p>
 ```
 
 En cada PR solo tienes que:
 
-1. Marcar con `data-rev="ok"` cada bloque revisado en ese PR. No hay que crear ningún bloque por página.
+1. Abrir el HTML, poner la fecha en la `🛠️ Herramienta de revisión`, activar `Modo revisión` y marcar los checks. El botón `Copiar datos para PR` te da la lista + el HTML con `data-rev="ok"` para pegar.
 2. El JS recalcula el global al cargar. No edites el % a mano.
 3. Cuando llegue a `100%`, cambiar `⚠️` por `✅` en el bloque global.
 

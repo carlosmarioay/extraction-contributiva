@@ -85,7 +85,7 @@ code {
   padding-left: 8px;
 }
 .page [data-rev="ok"]::after {
-  content: " ✓ verificado (PR#" attr(data-pr) ")";
+  content: " ✓ verificado";
   display: inline-block;
   margin-left: 6px;
   padding: 0 6px;
@@ -111,19 +111,56 @@ code {
   tr, img { break-inside: avoid; }
   .revision-humana { box-shadow: none; border: 2px solid #000; }
   .page [data-rev="ok"]::after { border: 1px solid #000; background: none; color: #000; }
-}</style>
+  #herramienta-revision, .chk-rev { display: none !important; }
+}
+/* Herramienta de revisión: no es parte del PDF, solo ayuda a marcar */
+#herramienta-revision {
+  width: min(210mm, calc(100% - 24px));
+  margin: 12px auto 0;
+  padding: 10px 14px;
+  background: #eff6ff;
+  border: 2px solid #2563eb;
+  border-radius: 8px;
+  color: #1e3a8a;
+  font-size: 10pt;
+}
+#herramienta-revision input { font-size: 10pt; padding: 2px 6px; }
+#herramienta-revision button {
+  margin: 4px 6px 4px 0;
+  padding: 4px 10px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #1e40af;
+  cursor: pointer;
+}
+#herramienta-revision button.activo { background: #2563eb; color: #fff; }
+#rev-salida { width: 100%; min-height: 90px; margin-top: 6px; font-size: 9pt; }
+.chk-rev { display: none; margin-right: 6px; background: #eff6ff; border: 1px solid #2563eb; border-radius: 4px; padding: 0 4px; font-size: 9pt; }
+body.modo-revision .chk-rev { display: inline-block; }
+body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }</style>
 </head>
 <body>
 <!-- NOTA DE REVISIÓN HUMANA: no es parte del PDF. El % lo recalcula el JS contando [data-rev="ok"]. -->
-<div class="revision-humana" role="note" aria-label="Estado de revisión humana" data-revision="0.05" data-total="8386" data-verificados="4" data-pendientes="8382" data-fecha="2026-12-07" data-pr="1">
+<div class="revision-humana" role="note" aria-label="Estado de revisión humana" data-revision="0.05" data-total="8386" data-verificados="4" data-pendientes="8382" data-fecha="2026-12-07">
   <strong>⚠️ Revisión humana: <span class="revision-pct">0.05%</span></strong><span class="revision-detalle"> — 4 de 8386 bloques verificados (8382 pendientes).</span>
-  <small class="revision-meta">Última actualización: 2026-12-07 · PR #1 · Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.</small>
+  <small class="revision-meta">Última actualización: 2026-12-07 · Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.</small>
+</div>
+<!-- HERRAMIENTA DE REVISIÓN: no es parte del PDF. Solo facilita marcar y generar datos para el PR. -->
+<div id="herramienta-revision" role="note" aria-label="Herramienta de revisión">
+  <strong>🛠️ Herramienta de revisión</strong> — activa el modo, marca con los checks y copia los datos para el PR.
+  <br>
+  <label>Fecha <input id="rev-fecha" type="date" value="2026-12-07"></label>
+  <button id="rev-modo" type="button">Activar modo revisión</button>
+  <button id="rev-generar" type="button">Copiar datos para PR</button>
+  <span id="rev-contador"></span>
+  <textarea id="rev-salida" readonly placeholder="Aquí saldrán los bloques marcados listos para pegar en el PR…"></textarea>
 </div>
 <section class="page" data-page="1" aria-label="Página 1">
-<p data-rev="ok" data-fecha="2026-12-07" data-pr="1">MINISTERIO DE HACIENDA</p>
-<h1 data-rev="ok" data-fecha="2026-12-07" data-pr="1">NORMATIVA DE CUMPLIMIENTO<br>DE LOS DOCUMENTOS TRIBUTARIOS ELECTRÓNICOS</h1>
-<p data-rev="ok" data-fecha="2026-12-07" data-pr="1">Versión 2.0</p>
-<p data-rev="ok" data-fecha="2026-12-07" data-pr="1">25 de mayo de 2026</p>
+<p data-rev="ok" data-fecha="2026-12-07">MINISTERIO DE HACIENDA</p>
+<h1 data-rev="ok" data-fecha="2026-12-07">NORMATIVA DE CUMPLIMIENTO<br>DE LOS DOCUMENTOS TRIBUTARIOS ELECTRÓNICOS</h1>
+<p data-rev="ok" data-fecha="2026-12-07">Versión 2.0</p>
+<p data-rev="ok" data-fecha="2026-12-07">25 de mayo de 2026</p>
 </section>
 <section class="page" data-page="2" aria-label="Página 2">
 <h1>ÍNDICE</h1>
@@ -3727,6 +3764,7 @@ code {
 (function () {
   // Calcula % contando bloques SIN marca: total - verificados = pendientes
   var SEL = '.page p, .page h1, .page h2, .page h3, .page h4, .page li, .page td, .page th';
+  var iniciales = null;
   function calc() {
     var all = document.querySelectorAll(SEL);
     var ok = document.querySelectorAll('.page [data-rev="ok"]');
@@ -3742,10 +3780,80 @@ code {
       var d = el.querySelector('.revision-detalle'); if (d) d.textContent = ' — ' + ver + ' de ' + total + ' bloques verificados (' + pend + ' pendientes).';
       var s = el.querySelector('.revision-meta'); if (s) s.textContent = 'Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.';
     });
+    var cont = document.getElementById('rev-contador');
+    if (cont) cont.textContent = ver + '/' + total + ' marcados';
     // Sin bloque por página: solo cuenta global. Las líneas con data-rev="ok" = verificadas, sin marca = pendientes.
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', calc);
-  else calc();
+  function datosHerramienta() {
+    var fe = (document.getElementById('rev-fecha') || {}).value || new Date().toISOString().slice(0, 10);
+    return { fecha: fe };
+  }
+  function activarModo() {
+    var on = document.body.classList.toggle('modo-revision');
+    var btn = document.getElementById('rev-modo');
+    if (btn) { btn.textContent = on ? 'Desactivar modo revisión' : 'Activar modo revisión'; btn.classList.toggle('activo', on); }
+    if (!on) return;
+    document.querySelectorAll(SEL).forEach(function (el) {
+      if (el.querySelector(':scope > .chk-rev')) return;
+      var lab = document.createElement('label');
+      lab.className = 'chk-rev';
+      lab.title = 'Marcar bloque como revisado';
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = el.hasAttribute('data-rev');
+      box.addEventListener('change', function () {
+        var d = datosHerramienta();
+        if (box.checked) { el.setAttribute('data-rev', 'ok'); el.setAttribute('data-fecha', d.fecha); }
+        else { el.removeAttribute('data-rev'); el.removeAttribute('data-fecha'); }
+        calc();
+      });
+      lab.appendChild(box);
+      lab.appendChild(document.createTextNode(' revisar'));
+      el.insertBefore(lab, el.firstChild);
+    });
+  }
+  function textoBloque(el) {
+    var sec = el.closest('section.page');
+    var pag = sec ? sec.getAttribute('data-page') : '?';
+    var tag = el.tagName.toLowerCase();
+    var clon = el.cloneNode(true);
+    clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
+    var txt = (clon.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    return '- [p.' + pag + '] <' + tag + '> "' + txt + '"';
+  }
+  function generarPR() {
+    var d = datosHerramienta();
+    var actuales = Array.prototype.slice.call(document.querySelectorAll('.page [data-rev="ok"]'));
+    var nuevos = iniciales ? actuales.filter(function (el) { return iniciales.indexOf(el) === -1; }) : actuales;
+    var lista = nuevos.length ? nuevos : actuales;
+    var lineas = lista.map(textoBloque).join('\n');
+    var html = lista.map(function (el) {
+      var clon = el.cloneNode(true);
+      var c = clon.querySelector('.chk-rev'); if (c) c.remove();
+      // quita checks anidados por seguridad
+      clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
+      clon.setAttribute('data-rev', 'ok'); clon.setAttribute('data-fecha', d.fecha);
+      return clon.outerHTML;
+    }).join('\n');
+    var out = 'Bloques revisados (' + lista.length + ')\n'
+      + 'Fecha: ' + d.fecha + '\n\n'
+      + lineas + '\n\n'
+      + 'Pegar en el HTML (reemplazar bloques correspondientes):\n'
+      + html + '\n\n'
+      + 'Verificado contra PDF, sin parafrasear.';
+    var area = document.getElementById('rev-salida');
+    if (area) { area.value = out; area.select(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(out).catch(function () {}); }
+  }
+  function init() {
+    calc();
+    iniciales = Array.prototype.slice.call(document.querySelectorAll('.page [data-rev="ok"]'));
+    var bm = document.getElementById('rev-modo'); if (bm) bm.addEventListener('click', activarModo);
+    var bg = document.getElementById('rev-generar'); if (bg) bg.addEventListener('click', generarPR);
+    var i = document.getElementById('rev-fecha'); if (i) i.addEventListener('change', calc);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 </script>
 </body>

@@ -14,6 +14,10 @@ Pero en el PDF (página 8) dice `Sujetos obligados`. Es un error de extracción.
 
 ## Qué cambias (solo el `.html`, nunca el PDF)
 
+Opción rápida (recomendada): abre el `.html` en el navegador, pon la fecha en la `🛠️ Herramienta de revisión`, pulsa `Activar modo revisión`, marca los checks de los bloques que cotejaste y pulsa `Copiar datos para PR`. Te genera la lista + el HTML con `data-rev` listo para pegar.
+
+Manual: corrige solo el texto exacto del PDF y marca cada bloque:
+
 Antes:
 
 ```html
@@ -28,15 +32,15 @@ Después:
 
 ```html
 <section class="page" data-page="2" aria-label="Página 2">
-<h1 data-rev="ok" data-fecha="2026-12-07" data-pr="2">ÍNDICE</h1>
+<h1 data-rev="ok" data-fecha="2026-12-07">ÍNDICE</h1>
 <table>
 <tbody>
-<tr data-rev="ok" data-fecha="2026-12-07" data-pr="2"><td>2.1</td><td>Sujetos obligados</td><td>8</td></tr>
+<tr data-rev="ok" data-fecha="2026-12-07"><td>2.1</td><td>Sujetos obligados</td><td>8</td></tr>
 ```
 
 Notas:
 - Corrige solo el texto exacto del PDF (`Sujetos` → `Sujetos obligados`).
-- Marca con `data-rev="ok" data-fecha="AAAA-MM-DD" data-pr="N"` cada bloque que cotejaste (`h1`, `tr`).
+- Marca con `data-rev="ok" data-fecha="AAAA-MM-DD"` cada bloque que cotejaste (`h1`, `tr`).
 - No agregues bloques por página. El `%` global se recalcula solo por JS al cargar.
 - Un PR = una corrección.
 
@@ -45,7 +49,7 @@ Notas:
 ```
 Corrige "Sujetos" → "Sujetos obligados" (p.2, contra PDF p.8)
 
-- Marca h1 + 1 fila con data-rev="ok" (PR #2)
+- Marca h1 + 1 fila con data-rev="ok"
 - Verificado contra PDF, sin paráfrasis
 ```
 
