@@ -3898,22 +3898,23 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
+  var SEL_ITEMS = 'p,h1,h2,h3,h4,li,td,th';
   window.recogerMarcas = function () {
     var marcas = [];
     document.querySelectorAll('section.page').forEach(function (sec) {
       var pag = sec.getAttribute('data-page');
-      var items = sec.querySelectorAll('p,h1,h2,h3,h4,li,td,th');
+      var items = sec.querySelectorAll(SEL_ITEMS);
       items.forEach(function (el, i) {
-        if (el.hasAttribute('data-rev')) {
-          var editado = window.editados.indexOf(el) !== -1;
-          var inner = null;
-          if (editado) {
-            var clon = el.cloneNode(true);
-            clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
-            inner = clon.innerHTML;
-          }
-          marcas.push({ pagina: pag, indice: i, fecha: el.getAttribute('data-fecha') || datosHerramienta().fecha, editado: editado, inner: inner });
-        }
+        var editado = window.editados.indexOf(el) !== -1;
+        var inner = null;
+        var clon = el.cloneNode(true);
+        clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
+        var viejo = (clon.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (editado) inner = clon.innerHTML;
+        marcas.push({ pagina: pag, indice: i,
+          fecha: el.getAttribute('data-fecha') || datosHerramienta().fecha,
+          marcado: el.hasAttribute('data-rev'),
+          editado: editado, inner: inner, viejo: viejo });
       });
     });
     return marcas;

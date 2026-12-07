@@ -12,7 +12,9 @@ SEC_RE = re.compile(
 )
 BANNER_RE = re.compile(r'(<div class="revision-humana"[^>]*>)(.*?)(</div>)', re.S)
 
-ROOT_HTML = None  # lo fija la app que corresponda
+
+def _norm(s):
+    return re.sub(r"\s+", " ", s or "").strip()
 
 
 def contar(texto):
@@ -62,35 +64,75 @@ def cierre_correspondiente(cuerpo, pos, tag):
     return None, None
 
 
-def aplicar(texto, marcas):
-    """Una sola pasada: marca (data-rev) y/o reemplaza el contenido editado.
+def _texto_propio(cuerpo, oe, tag, tope=200):
+    """Texto del propio elemento (hasta su cierre), sin etiquetas."""
+    cs, _ = cierre_correspondiente(cuerpo, oe, tag)
+    frag = cuerpo[oe:cs] if cs is not None else cuerpo[oe:oe + tope]
+    return _norm(re.sub(r"<[^>]+>", " ", frag))[:80]
 
-    marcas: iterable de {pagina, indice, fecha, [editado, inner]}.
-    Los índices siguen el orden del DOM (= orden de aparición).
+
+def aplicar(texto, marcas):
+    """Una sola pasada: marca, desmarca y/o reemplaza el contenido editado.
+
+    marcas: iterable de {pagina, indice, fecha, marcado, [editado, inner, viejo]}.
+    Los índices siguen el orden del DOM (= orden de aparición). Si una edición
+    movió bloques, se reubica por huella de texto (viejo) y lo que no cuadra
+    se omite en vez de marcar mal.
+    Devuelve (texto_nuevo, aplicados, omitidos).
     """
     por_pag = {}
     for m in marcas:
         por_pag.setdefault(str(m["pagina"]), {})[m["indice"]] = m
+    aplicados = omitidos = 0
 
     def parchear_sec(sec):
+        nonlocal aplicados, omitidos
         obj = por_pag.get(sec.group("pag"))
         if not obj:
             return sec.group(0)
         cuerpo = sec.group("cuerpo")
-        for i, t in reversed(list(enumerate(TAG_RE.finditer(cuerpo)))):
-            m = obj.get(i)
-            if not m:
+        spans = [(t.start(), t.end(), t.group(1).lower(), t.group(2) or "")
+                 for t in TAG_RE.finditer(cuerpo)]
+        ops = []
+        for i, m in obj.items():
+            j = i if i < len(spans) else None
+            if j is not None and m.get("viejo") and m.get("editado"):
+                if m["viejo"] not in _texto_propio(cuerpo, spans[j][1], spans[j][2]):
+                    j = next((k for k in range(max(0, i - 12), min(len(spans), i + 13))
+                               if m["viejo"] in _texto_propio(cuerpo, spans[k][1], spans[k][2])), None)
+            if j is None:
+                omitidos += 1
                 continue
-            tag, attrs = t.group(1).lower(), t.group(2) or ""
-            if "data-rev" not in attrs:
-                attrs += f' data-rev="ok" data-fecha="{m.get("fecha", "")}"'
-            fin, inner = t.end(), ""
-            if m.get("editado") and m.get("inner") is not None:
-                cs, _ = cierre_correspondiente(cuerpo, fin, tag)
+            os_, oe, tag, attrs = spans[j]
+            editado = m.get("editado") and m.get("inner") is not None
+            if editado:
+                cs, _ = cierre_correspondiente(cuerpo, oe, tag)
                 if cs is None:
+                    omitidos += 1
                     continue
-                fin, inner = cs, m["inner"]
-            cuerpo = cuerpo[:t.start()] + f"<{tag}{attrs}>" + inner + cuerpo[fin:]
+                if cuerpo[oe:cs] == m["inner"] and "data-rev" in attrs:
+                    continue  # ya está igual: no tocar
+                if "data-rev" not in attrs:
+                    attrs += f' data-rev="ok" data-fecha="{m.get("fecha", "")}"'
+                ops.append((os_, cs, f"<{tag}{attrs}>" + m["inner"], True))
+            elif m.get("marcado"):
+                if "data-rev" not in attrs:
+                    attrs += f' data-rev="ok" data-fecha="{m.get("fecha", "")}"'
+                elif m.get("fecha") and f'data-fecha="{m.get("fecha")}"' not in attrs:
+                    attrs = re.sub(r'data-fecha="[^"]*"',
+                                    f'data-fecha="{m.get("fecha")}"', attrs)
+                else:
+                    continue
+                ops.append((os_, oe, f"<{tag}{attrs}>", False))
+            else:
+                nuevo_attrs = re.sub(r'\s*data-(?:rev|fecha)="[^"]*"', "", attrs)
+                if nuevo_attrs != attrs:
+                    ops.append((os_, oe, f"<{tag}{nuevo_attrs}>", False))
+                else:
+                    continue
+            aplicados += 1
+        for os_, fin, nuevo_ini, _edit in sorted(ops, reverse=True):
+            cuerpo = cuerpo[:os_] + nuevo_ini + cuerpo[fin:]
         return sec.group(1) + cuerpo
 
-    return SEC_RE.sub(parchear_sec, texto)
+    return SEC_RE.sub(parchear_sec, texto), aplicados, omitidos

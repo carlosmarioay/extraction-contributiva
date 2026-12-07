@@ -71,6 +71,8 @@ class RevisarApp(QMainWindow):
             "var h=document.getElementById('herramienta-revision');"
             "if(h)h.style.display='none';")
         self.actualizar_contador()
+        self.btn_modo.setText("Activar modo revisión")
+        self.actualizar_contador()
         self.btn_guardar.setEnabled(True)
 
     def alternar_modo(self):
@@ -94,16 +96,23 @@ class RevisarApp(QMainWindow):
         self.view.page().runJavaScript(JS_MARCAS, self.guardar_con_marcas)
 
     def guardar_con_marcas(self, res):
+        if res is None:
+            QMessageBox.critical(self, "Sin datos",
+                                 "La página no devolvió marcas. Recarga y reintenta; no se escribió nada.")
+            return
         try:
             marcas = json.loads(res or "[]")
         except Exception:
-            marcas = []
+            QMessageBox.critical(self, "Datos inválidos",
+                                 "No se entendió la respuesta de la página; no se escribió nada.")
+            return
         texto = HTML.read_text(encoding="utf-8")
         _, antes = contar(texto)
-        texto = aplicar(texto, marcas)
+        texto, aplicados, omitidos = aplicar(texto, marcas)
         texto, ver, total = refrescar_banner(texto)
         HTML.write_text(texto, encoding="utf-8")
-        self.lbl.setText(f"Guardado: {ver}/{total} marcados ({ver - antes} nuevos) — ya puedes comitear")
+        extra = f", {omitidos} omitidas" if omitidos else ""
+        self.lbl.setText(f"Guardado: {ver}/{total} marcados ({ver - antes:+d}{extra}) — ya puedes comitear")
         self.view.reload()
         if not marcas:
             QMessageBox.information(self, "Sin marcas", "No hay bloques marcados.")

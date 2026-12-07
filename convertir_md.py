@@ -75,6 +75,8 @@ class Documento(HTMLParser):
         self._pila.append(("inline", []))
 
     def handle_endtag(self, tag):
+        if tag in ("br", "img", "hr", "input", "meta", "link"):
+            return  # void: <br/> genera endtag sin starttag que lo empareje
         if tag in ("script", "style"):
             self._omitir = max(0, self._omitir - 1)
             return
@@ -128,7 +130,6 @@ class Documento(HTMLParser):
 
     # ---------- markdown ----------
     def markdown(self, titulo, ver, total):
-        pend = total - ver
         out = [f"# {titulo}", "",
                f"> Revisión humana: {ver}/{total} bloques ({progreso(ver, total)}%). "
                "MD generado automáticamente desde el HTML para lectura de LLMs.",
