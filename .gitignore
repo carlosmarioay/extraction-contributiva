@@ -8,3 +8,4 @@ dist/
 *.log
 revision-*.png
 contar.py
+.pytest_cache/
