@@ -7,6 +7,20 @@ La primera versión del HTML se hizo con IA. Si ves un error de extracción, cor
 - Un PR por corrección.
 - Ver ejemplo completo en [`EJEMPLO-CONTRIBUCION.md`](./EJEMPLO-CONTRIBUCION.md).
 
+## Archivos de presentación (separados del contenido)
+
+- El contenido normativo vive solo en el `.html` (bloques `p,h1,h2,h3,h4,li,td,th` dentro de `section.page`).
+- El estilo vive en `assets/revision.css` y la lógica en `assets/revision.js`. El `.html` solo los enlaza con `<link>` y `<script src>`. No pongas `<style>` ni `<script>` inline.
+- Si cambias CSS/JS, verifica que `revisar_app.py` y `convertir_md.py` sigan pasando.
+
+## Dudas dejadas por la IA (`data-ia-duda`)
+
+La IA marca su controversia con `data-ia-duda="motivo"` en el bloque (ej: `<td data-ia-duda="fecha borrosa">2026-??-??</td>`). Se ve naranja con `⚠️ duda IA: motivo`.
+
+- Para resolverla: coteja contra el PDF, corrige el texto exacto (sin `[ilegible]` si ya se lee) y marca el bloque como revisado. Al guardar, la app/JS retira `data-ia-duda` y pone `data-rev="ok"`.
+- No marques `data-rev="ok"` sin haber resuelto la duda: la verificación implica que la controversia quedó cerrada.
+- El banner cuenta las dudas aparte (`data-dudas`) y `convertir_md.py` las exporta al MD como `⚠️ [duda IA: motivo]`.
+
 ## Nota de revisión humana (después de cada PR)
 
 Solo 2 niveles, con CSS distinto y **no son parte del PDF**. El % **se calcula solo con JS**: cuenta bloques con `data-rev="ok"` vs total (`p,h1,h2,h3,h4,li,td,th` dentro de `.page`). Los sin marca = pendientes.

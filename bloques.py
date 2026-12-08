@@ -6,6 +6,7 @@ import re
 
 TAGS = ("p", "h1", "h2", "h3", "h4", "li", "td", "th")
 TAG_RE = re.compile(r"<(" + "|".join(TAGS) + r")\b([^>]*)>", re.I)
+DUDA_RE = re.compile(r"""data-ia-duda\s*=\s*"[^"]*\"""", re.I)
 SEC_RE = re.compile(
     r'(<section\b[^>]*data-page="(?P<pag>\d+)"[^>]*>)(?P<cuerpo>.*?)(?=</section>|\Z)',
     re.I | re.S,
@@ -25,6 +26,12 @@ def contar(texto):
     return total, ver
 
 
+def contar_dudas(texto):
+    """Devuelve cuántos bloques llevan data-ia-duda (controversia IA por revisar)."""
+    cuerpos = "".join(m.group("cuerpo") for m in SEC_RE.finditer(texto))
+    return len(DUDA_RE.findall(cuerpos))
+
+
 def progreso(ver, total):
     pct = (ver / total * 100) if total else 0
     if pct < 1:
@@ -36,18 +43,25 @@ def progreso(ver, total):
 
 def refrescar_banner(texto):
     total, ver = contar(texto)
+    dudas = contar_dudas(texto)
     pend = total - ver
     txt = progreso(ver, total)
 
     def nuevo_banner(m):
         head = m.group(1)
         for k, v in (("revision", txt), ("total", total),
-                     ("verificados", ver), ("pendientes", pend)):
-            head = re.sub(rf'data-{k}="[^"]*"', f'data-{k}="{v}"', head)
+                     ("verificados", ver), ("pendientes", pend),
+                     ("dudas", dudas)):
+            if f'data-{k}=' in head:
+                head = re.sub(rf'data-{k}="[^"]*"', f'data-{k}="{v}"', head)
+            else:
+                head = head.rstrip(">") + f' data-{k}="{v}">'
+        dudas_txt = f"{dudas} dudas IA" if dudas else "sin dudas IA"
         cuerpo = (
             f'\n  <strong>⚠️ Revisión humana: <span class="revision-pct">{txt}%</span></strong>'
             f'<span class="revision-detalle"> — {ver} de {total} bloques verificados ({pend} pendientes).</span>'
-            f'\n  <small class="revision-meta">Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.</small>\n'
+            f' <span class="revision-dudas">{"⚠️ " + dudas_txt if dudas else dudas_txt}</span>'
+            f'\n  <small class="revision-meta">Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente. [data-ia-duda] = controversia IA por revisar.</small>\n'
         )
         return head + cuerpo + m.group(3)
 
@@ -71,10 +85,35 @@ def _texto_propio(cuerpo, oe, tag, tope=200):
     return _norm(re.sub(r"<[^>]+>", " ", frag))[:80]
 
 
+def _sincronizar_duda(attrs, m):
+    """Sincroniza data-ia-duda según lo que trae el DOM.
+
+    La IA deja data-ia-duda="motivo" cuando duda; el humano al verificar
+    (marcado=true) la resuelve y el atributo debe salir.
+    Si la marca no trae la clave 'duda' (marcas viejas), no se toca.
+    """
+    if "duda" not in m:
+        return attrs, False
+    duda = (m.get("duda") or "").strip()
+    # Verificado por humano = duda resuelta, manda.removeAttribute en el JS.
+    if m.get("marcado"):
+        duda = ""
+    if duda:
+        duda = duda.replace('"', "'")[:200]
+        if 'data-ia-duda=' in attrs:
+            nuevo = re.sub(r'data-ia-duda="[^"]*"', f'data-ia-duda="{duda}"', attrs)
+        else:
+            nuevo = attrs + f' data-ia-duda="{duda}"'
+    else:
+        nuevo = re.sub(r'\s*data-ia-duda="[^"]*"', "", attrs)
+    return nuevo, (nuevo != attrs)
+
+
 def aplicar(texto, marcas):
     """Una sola pasada: marca, desmarca y/o reemplaza el contenido editado.
 
-    marcas: iterable de {pagina, indice, fecha, marcado, [editado, inner, viejo]}.
+    marcas: iterable de {pagina, indice, fecha, marcado, [editado, inner, viejo, duda]}.
+    'duda' es el motivo de data-ia-duda que deja la IA (None = sin duda/resuelta).
     Los índices siguen el orden del DOM (= orden de aparición). Si una edición
     movió bloques, se reubica por huella de texto (viejo) y lo que no cuadra
     se omite en vez de marcar mal.
@@ -110,7 +149,8 @@ def aplicar(texto, marcas):
                 if cs is None:
                     omitidos += 1
                     continue
-                if cuerpo[oe:cs] == m["inner"] and "data-rev" in attrs:
+                attrs, _duda_cambio = _sincronizar_duda(attrs, m)
+                if cuerpo[oe:cs] == m["inner"] and "data-rev" in attrs and not _duda_cambio:
                     continue  # ya está igual: no tocar
                 if "data-rev" not in attrs:
                     attrs += f' data-rev="ok" data-fecha="{m.get("fecha", "")}"'
@@ -121,11 +161,18 @@ def aplicar(texto, marcas):
                 elif m.get("fecha") and f'data-fecha="{m.get("fecha")}"' not in attrs:
                     attrs = re.sub(r'data-fecha="[^"]*"',
                                     f'data-fecha="{m.get("fecha")}"', attrs)
-                else:
-                    continue
+                attrs, _ = _sincronizar_duda(attrs, m)
+                if f"<{tag}{attrs}>" == cuerpo[os_:oe]:
+                    continue  # apertura idéntica: nada que parchear
                 ops.append((os_, oe, f"<{tag}{attrs}>", False))
             else:
                 nuevo_attrs = re.sub(r'\s*data-(?:rev|fecha)="[^"]*"', "", attrs)
+                nuevo_attrs, _ = _sincronizar_duda(nuevo_attrs, {**m, "marcado": False} if "duda" in m else {})
+                # Al desmarcar se conservan las dudas IA pendientes.
+                if "duda" in m and m.get("duda"):
+                    duda_txt = str(m.get("duda")).replace('"', "'")[:200]
+                    if "data-ia-duda" not in nuevo_attrs:
+                        nuevo_attrs += f' data-ia-duda="{duda_txt}"'
                 if nuevo_attrs != attrs:
                     ops.append((os_, oe, f"<{tag}{nuevo_attrs}>", False))
                 else:

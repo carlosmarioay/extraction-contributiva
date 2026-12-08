@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
-from bloques import aplicar, contar, refrescar_banner
+from bloques import aplicar, contar, contar_dudas, refrescar_banner
 
 ROOT = Path(__file__).resolve().parent
 HTMLS = sorted(ROOT.glob("*.html"))
@@ -88,9 +88,9 @@ class RevisarApp(QMainWindow):
     def actualizar_contador(self):
         self.view.page().runJavaScript(
             "(function(){var b=document.querySelector('.revision-humana');"
-            "return b?b.getAttribute('data-verificados')+'/'+b.getAttribute('data-total'):''})()",
+            "return b?b.getAttribute('data-verificados')+'/'+b.getAttribute('data-total')+'/'+(b.getAttribute('data-dudas')||'0'):''})()",
             lambda r: self.lbl.setText(
-                f"{r.split('/')[0]}/{r.split('/')[1]} marcados" if r and "/" in r else ""))
+                f"{r.split('/')[0]}/{r.split('/')[1]} marcados · {r.split('/')[2]} dudas IA" if r and r.count("/") == 2 else ""))
 
     def guardar(self):
         self.view.page().runJavaScript(JS_MARCAS, self.guardar_con_marcas)
@@ -108,11 +108,14 @@ class RevisarApp(QMainWindow):
             return
         texto = HTML.read_text(encoding="utf-8")
         _, antes = contar(texto)
+        dudas_antes = contar_dudas(texto)
         texto, aplicados, omitidos = aplicar(texto, marcas)
         texto, ver, total = refrescar_banner(texto)
+        dudas_despues = contar_dudas(texto)
         HTML.write_text(texto, encoding="utf-8")
         extra = f", {omitidos} omitidas" if omitidos else ""
-        self.lbl.setText(f"Guardado: {ver}/{total} marcados ({ver - antes:+d}{extra}) — ya puedes comitear")
+        dudas_txt = f" · dudas IA: {dudas_antes}→{dudas_despues}" if "duda" in (res or "").lower() or dudas_antes or dudas_despues else ""
+        self.lbl.setText(f"Guardado: {ver}/{total} marcados ({ver - antes:+d}{extra}{dudas_txt}) — ya puedes comitear")
         self.view.reload()
         if not marcas:
             QMessageBox.information(self, "Sin marcas", "No hay bloques marcados.")

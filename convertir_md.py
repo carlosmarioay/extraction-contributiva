@@ -13,7 +13,7 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-from bloques import TAGS, contar, progreso
+from bloques import TAGS, contar, contar_dudas, progreso
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
@@ -30,11 +30,11 @@ def plano(fragmento):
 class Documento(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.bloques = []          # ("h"|"p"|"li"|"tabla", ...)
+        self.bloques = []          # ("h"|"p"|"li"|"tabla", ..., duda?)
         self._pila = []
         self._tabla = None        # lista de filas
         self._fila = None
-        self._celda = None        # [tag, partes]
+        self._celda = None        # [tag, partes, duda]
         self._omitir = 0          # dentro de script/style
         self._pagina = None
 
@@ -63,13 +63,13 @@ class Documento(HTMLParser):
             self._fila = []
             return
         if tag in ("td", "th") and self._fila is not None:
-            self._celda = [tag, []]
+            self._celda = [tag, [], d.get("data-ia-duda", "").strip()]
             return
         if tag == "br":
             self._texto("\n")
             return
         if tag in TAGS and tag not in ("td", "th"):
-            self._pila.append((tag, []))
+            self._pila.append((tag, [], d.get("data-ia-duda", "").strip()))
             return
         # inline (code, strong, span...): se conserva su texto
         self._pila.append(("inline", []))
@@ -94,8 +94,9 @@ class Documento(HTMLParser):
             self._fila = None
             return
         if tag in ("td", "th") and self._celda is not None:
-            t, partes = self._celda
-            self._fila.append((t, self._limpia("".join(partes))))
+            t, partes = self._celda[0], self._celda[1]
+            duda = self._celda[2] if len(self._celda) > 2 else ""
+            self._fila.append((t, self._limpia("".join(partes)), duda))
             self._celda = None
             return
         if not self._pila:
@@ -108,8 +109,9 @@ class Documento(HTMLParser):
             return
         if top[0] in HEADS + BLOQUES_TXT:
             txt = self._limpia("".join(top[1]))
+            duda = top[2] if len(top) > 2 else ""
             if txt:
-                self.bloques.append((top[0], txt))
+                self.bloques.append((top[0], txt, duda))
 
     def handle_data(self, data):
         if self._omitir or self._pagina is None:
@@ -129,28 +131,42 @@ class Documento(HTMLParser):
         return re.sub(r"[ \t]{2,}", " ", s).strip(" \t")
 
     # ---------- markdown ----------
-    def markdown(self, titulo, ver, total):
+    @staticmethod
+    def _con_duda(txt, duda):
+        duda = (duda or "").strip()
+        if not duda:
+            return txt
+        return f"⚠️ **[duda IA: {duda}]** {txt}"
+
+    def markdown(self, titulo, ver, total, dudas=0):
         out = [f"# {titulo}", "",
                f"> Revisión humana: {ver}/{total} bloques ({progreso(ver, total)}%). "
-               "MD generado automáticamente desde el HTML para lectura de LLMs.",
+               + (f"{dudas} dudas IA pendientes. " if dudas else "Sin dudas IA. ")
+               + "MD generado automáticamente desde el HTML para lectura de LLMs.",
                ""]
         for b in self.bloques:
             if b[0] == "pagina":
                 out += [f"<!-- página {b[1]} -->", ""]
             elif b[0] in HEADS:
                 n = int(b[0][1])
+                duda = b[2] if len(b) > 2 else ""
                 for i, lin in enumerate(b[1].split("\n")):
                     lin = lin.strip()
                     if lin:
-                        out.append(f"{'#' * n} {lin}" if i == 0 else lin)
+                        if i == 0:
+                            out.append(self._con_duda(f"{'#' * n} {lin}", duda) if i == 0 else lin)
+                        else:
+                            out.append(lin)
                 out.append("")
             elif b[0] == "p":
-                out.append(b[1].replace("\n", "  \n"))
+                duda = b[2] if len(b) > 2 else ""
+                out.append(self._con_duda(b[1].replace("\n", "  \n"), duda))
                 out.append("")
             elif b[0] == "li":
-                out.append(f"- {b[1]}")
+                duda = b[2] if len(b) > 2 else ""
+                out.append(self._con_duda(f"- {b[1]}", duda))
             elif b[0] == "tabla":
-                filas = [[c[1].replace("\n", "<br>") for c in f] for f in b[1]]
+                filas = [[(c[1].replace("\n", "<br>") + (f"<br>⚠️ duda IA: {c[2]}" if len(c) > 2 and c[2] else "")) for c in f] for f in b[1]]
                 if not filas:
                     continue
                 ncol = max(len(f) for f in filas)
@@ -169,13 +185,14 @@ class Documento(HTMLParser):
 def convertir(path: Path) -> Path:
     texto = path.read_text(encoding="utf-8")
     total, ver = contar(texto)
+    dudas = contar_dudas(texto)
     doc = Documento()
     doc.feed(texto)
     m = re.search(r"<title>(.*?)</title>", texto, re.S)
     titulo = plano(m.group(1)) if m else path.stem
     DIST.mkdir(exist_ok=True)
     dest = DIST / (path.stem + ".md")
-    dest.write_text(doc.markdown(titulo, ver, total), encoding="utf-8")
+    dest.write_text(doc.markdown(titulo, ver, total, dudas), encoding="utf-8")
     return dest
 
 

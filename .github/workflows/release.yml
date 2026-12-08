@@ -21,14 +21,14 @@ jobs:
       - name: Generar Markdown desde el HTML
         run: python convertir_md.py
 
-      - name: Subir HTML y MD al release
+      - name: Subir HTML, assets y MD al release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          ls dist/
+          ls dist/ assets/
           if [ -z "$TAG" ]; then
             echo "Ejecución manual: MD generado en dist/ (sin release que adjuntar)."
           else
-            gh release upload "$TAG" ./*.html dist/*.md --clobber
+            gh release upload "$TAG" ./*.html dist/*.md assets/revision.css assets/revision.js --clobber
           fi

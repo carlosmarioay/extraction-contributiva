@@ -5,162 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="generator" content="Extracción literal con visión">
   <title>Normativa de Cumplimiento de los Documentos Tributarios Electrónicos - Versión 2.0</title>
-  <style>:root { color-scheme: light; }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0;
-  background: #f3f4f6;
-  color: #111827;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 11pt;
-  line-height: 1.45;
-}
-.page {
-  position: relative;
-  width: min(210mm, calc(100% - 24px));
-  min-height: 297mm;
-  margin: 18px auto;
-  padding: 18mm 16mm;
-  background: #fff;
-  box-shadow: 0 2px 12px rgba(0,0,0,.10);
-  overflow-wrap: anywhere;
-}
-h1, h2, h3, h4 { color: #111827; line-height: 1.25; }
-h1 { font-size: 22pt; }
-h2 { font-size: 16pt; margin-top: 1.4em; }
-h3 { font-size: 13pt; margin-top: 1.25em; }
-p { margin: 0 0 .85em; text-align: justify; }
-ul, ol { margin: .4em 0 1em; padding-left: 1.7em; }
-li { margin: .3em 0; }
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1em 0 1.4em;
-  font-size: 8.5pt;
-  line-height: 1.28;
-  table-layout: auto;
-}
-th, td {
-  border: 1px solid #6b7280;
-  padding: 4px 5px;
-  text-align: left;
-  vertical-align: top;
-}
-th { background: #f3f4f6; font-weight: 700; }
-code {
-  font-family: Consolas, "Courier New", monospace;
-  font-size: .92em;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-/* Nota de revisión humana: fuera del contenido normativo, no es parte del PDF */
-.revision-humana {
-  width: min(210mm, calc(100% - 24px));
-  margin: 18px auto 0;
-  padding: 12px 16px;
-  background: #fffbeb;
-  border: 2px dashed #b45309;
-  border-left: 8px solid #b45309;
-  color: #78350f;
-  font-size: 10pt;
-  line-height: 1.4;
-}
-.revision-humana strong { color: #92400e; }
-.revision-humana .revision-pct {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 2px 10px;
-  background: #b45309;
-  color: #fff;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 10pt;
-  vertical-align: middle;
-}
-.revision-humana small { display: block; margin-top: 4px; color: #92400e; }
-/* Revisión por línea/bloque: ::after no altera el texto copiable, solo marca visual */
-.page [data-rev="ok"] {
-  border-left: 3px solid #16a34a;
-  padding-left: 8px;
-}
-.page [data-rev="ok"]::after {
-  content: " ✓ verificado";
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 6px;
-  background: #dcfce7;
-  border: 1px solid #16a34a;
-  border-radius: 999px;
-  color: #14532d;
-  font-size: .72em;
-  font-weight: 700;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-@media (max-width: 800px) {
-  body { background: #fff; font-size: 10.5pt; }
-  .page { width: 100%; min-height: 0; margin: 0; padding: 20px 12px; box-shadow: none; }
-  table { display: block; overflow-x: auto; white-space: normal; }
-}
-@media print {
-  body { background: #fff; font-size: 10pt; }
-  .page { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; break-after: page; }
-  .page:last-child { break-after: auto; }
-  table { font-size: 7pt; }
-  tr, img { break-inside: avoid; }
-  .revision-humana { box-shadow: none; border: 2px solid #000; }
-  .page [data-rev="ok"]::after { border: 1px solid #000; background: none; color: #000; }
-  #herramienta-revision, .chk-rev, #editor-bloque { display: none !important; }
-}
-/* Herramienta de revisión: no es parte del PDF, solo ayuda a marcar */
-#herramienta-revision {
-  width: min(210mm, calc(100% - 24px));
-  margin: 12px auto 0;
-  padding: 10px 14px;
-  background: #eff6ff;
-  border: 2px solid #2563eb;
-  border-radius: 8px;
-  color: #1e3a8a;
-  font-size: 10pt;
-}
-#herramienta-revision input { font-size: 10pt; padding: 2px 6px; }
-#herramienta-revision button {
-  margin: 4px 6px 4px 0;
-  padding: 4px 10px;
-  border: 1px solid #2563eb;
-  border-radius: 6px;
-  background: #fff;
-  color: #1e40af;
-  cursor: pointer;
-}
-#herramienta-revision button.activo { background: #2563eb; color: #fff; }
-.chk-rev { display: none; margin-right: 6px; background: #eff6ff; border: 1px solid #2563eb; border-radius: 4px; padding: 0 4px; font-size: 9pt; }
-body.modo-revision .chk-rev { display: inline-block; }
-body.modo-revision .page p, body.modo-revision .page h1, body.modo-revision .page h2, body.modo-revision .page h3, body.modo-revision .page h4, body.modo-revision .page li, body.modo-revision .page td, body.modo-revision .page th { cursor: pointer; border-radius: 4px; }
-body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }
-/* Editor de correcciones: no es parte del PDF */
-#editor-bloque {
-  position: fixed;
-  bottom: 12px;
-  right: 12px;
-  width: min(420px, calc(100% - 24px));
-  padding: 10px 14px;
-  background: #fff7ed;
-  border: 2px solid #c2410c;
-  border-radius: 8px;
-  color: #7c2d12;
-  font-size: 10pt;
-  z-index: 9999;
-}
-#editor-bloque textarea { width: 100%; min-height: 90px; font-size: 10pt; }
-#editor-bloque button { margin: 6px 6px 0 0; }</style>
+  <link rel="stylesheet" href="assets/revision.css">
 </head>
 <body>
 <!-- NOTA DE REVISIÓN HUMANA: no es parte del PDF. El % lo recalcula el JS contando [data-rev="ok"]. -->
-<div class="revision-humana" role="note" aria-label="Estado de revisión humana" data-revision="6.0" data-total="8386" data-verificados="502" data-pendientes="7884" data-fecha="2026-12-07">
-  <strong>⚠️ Revisión humana: <span class="revision-pct">6.0%</span></strong><span class="revision-detalle"> — 502 de 8386 bloques verificados (7884 pendientes).</span>
-  <small class="revision-meta">Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.</small>
+<div class="revision-humana" role="note" aria-label="Estado de revisión humana" data-revision="6.0" data-total="8386" data-verificados="502" data-pendientes="7884" data-fecha="2026-12-07" data-dudas="0">
+  <strong>⚠️ Revisión humana: <span class="revision-pct">6.0%</span></strong><span class="revision-detalle"> — 502 de 8386 bloques verificados (7884 pendientes).</span> <span class="revision-dudas">sin dudas IA</span>
+  <small class="revision-meta">Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente. [data-ia-duda] = controversia IA por revisar.</small>
 </div>
 <!-- HERRAMIENTA DE REVISIÓN: no es parte del PDF. Solo facilita marcar y generar datos para el PR. -->
 <div id="herramienta-revision" role="note" aria-label="Herramienta de revisión">
@@ -188,7 +39,7 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }
 <tr><td data-rev="ok" data-fecha="2026-12-07">&#160;&#160;&#160;&#160;2.1.1</td><td data-rev="ok" data-fecha="2026-12-07">Sujetos Obligados</td><td data-rev="ok" data-fecha="2026-12-07">8</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-07">&#160;&#160;&#160;&#160;&#160;&#160;2.1.1.1</td><td data-rev="ok" data-fecha="2026-12-07">Sujetos obligados voluntariamente</td><td data-rev="ok" data-fecha="2026-12-07">8</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-07">&#160;&#160;&#160;&#160;2.1.2</td><td data-rev="ok" data-fecha="2026-12-07">Responsabilidad de los sujetos</td><td data-rev="ok" data-fecha="2026-12-07">8</td></tr>
-<tr><td data-rev="ok" data-fecha="2026-12-07">&#160;&#160;2.2</td><td data-rev="ok" data-fecha="2026-12-07">Programa de Implementación</td><td data-rev="ok" data-fecha="2026-12-07">9</td></tr>
+<tr><td data-rev="ok" data-fecha="2026-12-07">&#160;&#160;2.2</td><td data-rev="ok" data-fecha="2026-12-07">Programa de Implementación</td><td data-rev="ok" data-fecha="2026-12-07">8</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-08">3.</td><td data-rev="ok" data-fecha="2026-12-08">Definiciones</td><td data-rev="ok" data-fecha="2026-12-08">9</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-08">4.</td><td data-rev="ok" data-fecha="2026-12-08">Documentos Tributarios Electrónicos y Eventos</td><td data-rev="ok" data-fecha="2026-12-08">11</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-08">&#160;&#160;4.1</td><td data-rev="ok" data-fecha="2026-12-08">Efectos de los Documentos Tributarios Electrónicos y Eventos</td><td data-rev="ok" data-fecha="2026-12-08">12</td></tr>
@@ -269,7 +120,7 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }
 <tr><td data-rev="ok" data-fecha="2026-12-08">17.</td><td data-rev="ok" data-fecha="2026-12-08">Fechas y condiciones para liberación de la presentación de informes</td><td data-rev="ok" data-fecha="2026-12-08">34</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-08">18.</td><td data-rev="ok" data-fecha="2026-12-08">Lineamientos para Actualizaciones y Versiones</td><td data-rev="ok" data-fecha="2026-12-08">34</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-08">19.</td><td data-rev="ok" data-fecha="2026-12-08">Anexos</td><td data-rev="ok" data-fecha="2026-12-08">35</td></tr>
-<tr><td data-rev="ok" data-fecha="2026-12-08">20.</td><td data-rev="ok" data-fecha="2026-12-08">Vigencia</td><td data-rev="ok" data-fecha="2026-12-08">36</td></tr>
+<tr><td data-rev="ok" data-fecha="2026-12-08">20.</td><td data-rev="ok" data-fecha="2026-12-08">Vigencia</td><td data-rev="ok" data-fecha="2026-12-08">35</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-08">ANEXO I</td><td data-rev="ok" data-fecha="2026-12-08"></td><td data-rev="ok" data-fecha="2026-12-08">36</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-08"></td><td data-rev="ok" data-fecha="2026-12-08">ESPECIFICACIONES TECNOLÓGICAS</td><td data-rev="ok" data-fecha="2026-12-08">36</td></tr>
 <tr><td data-rev="ok" data-fecha="2026-12-08">1.</td><td data-rev="ok" data-fecha="2026-12-08">Generación de los DTE y Eventos</td><td data-rev="ok" data-fecha="2026-12-08">36</td></tr>
@@ -3769,172 +3620,6 @@ body.modo-revision .page [data-rev="ok"] { background: #f0fdf4; }
 </tbody>
 </table>
 </section>
-<script>
-(function () {
-  // Calcula % contando bloques SIN marca: total - verificados = pendientes
-  var SEL = '.page p, .page h1, .page h2, .page h3, .page h4, .page li, .page td, .page th';
-  function calc() {
-    var all = document.querySelectorAll(SEL);
-    var ok = document.querySelectorAll('.page [data-rev="ok"]');
-    var total = all.length, ver = ok.length, pend = total - ver;
-    var pct = total ? (ver / total * 100) : 0;
-    var txt = pct < 1 ? pct.toFixed(2) : (pct < 10 ? pct.toFixed(1) : String(Math.round(pct)));
-    document.querySelectorAll('.revision-humana').forEach(function (el) {
-      el.setAttribute('data-total', total);
-      el.setAttribute('data-verificados', ver);
-      el.setAttribute('data-pendientes', pend);
-      el.setAttribute('data-revision', txt);
-      var b = el.querySelector('.revision-pct'); if (b) b.textContent = txt + '%';
-      var d = el.querySelector('.revision-detalle'); if (d) d.textContent = ' — ' + ver + ' de ' + total + ' bloques verificados (' + pend + ' pendientes).';
-      var s = el.querySelector('.revision-meta'); if (s) s.textContent = 'Cálculo automático por JS contando [data-rev="ok"]. Sin marca = pendiente.';
-    });
-    var cont = document.getElementById('rev-contador');
-    if (cont) cont.textContent = ver + '/' + total + ' marcados';
-    // Sin bloque por página: solo cuenta global. Las líneas con data-rev="ok" = verificadas, sin marca = pendientes.
-  }
-  function datosHerramienta() {
-    var fe = (document.getElementById('rev-fecha') || {}).value || new Date().toISOString().slice(0, 10);
-    return { fecha: fe };
-  }
-  function marcar(el, estado) {
-    var d = datosHerramienta();
-    var box = el.querySelector(':scope > .chk-rev input');
-    if (estado) { el.setAttribute('data-rev', 'ok'); el.setAttribute('data-fecha', d.fecha); if (box) box.checked = true; }
-    else { el.removeAttribute('data-rev'); el.removeAttribute('data-fecha'); if (box) box.checked = false; }
-    calc();
-  }
-  window.editados = [];
-  function editorDialogo() {
-    var d = document.getElementById('editor-bloque');
-    if (d) return d;
-    d = document.createElement('div');
-    d.id = 'editor-bloque';
-    d.setAttribute('role', 'dialog');
-    d.setAttribute('aria-label', 'Corregir bloque');
-    d.innerHTML = '<strong>Corregir bloque (cotejado contra el PDF)</strong>'
-      + '<textarea id="editor-texto"></textarea>'
-      + '<div><button id="editor-ok" type="button">Guardar corrección y marcar</button>'
-      + '<button id="editor-no" type="button">Cancelar</button></div>'
-      + '<small>Solo corrige lo que dice el PDF, sin parafrasear. Al guardar se marca como revisado.</small>';
-    document.body.appendChild(d);
-    return d;
-  }
-  var editorObjetivo = null;
-  function abrirEditor(el) {
-    editorObjetivo = el;
-    var clon = el.cloneNode(true);
-    clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
-    // Huella del texto ORIGINAL (pre-edición): aplicar() la usa para reubicar
-    // el bloque en el archivo. Solo se fija una vez por sesión; guardar recarga.
-    if (!el._viejo) el._viejo = (clon.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-    var d = editorDialogo();
-    d.style.display = 'block';
-    document.getElementById('editor-texto').value = clon.innerHTML;
-    document.getElementById('editor-ok').onclick = function () {
-      if (editorObjetivo) {
-        var casilla = editorObjetivo.querySelector(':scope > .chk-rev');
-        editorObjetivo.innerHTML = document.getElementById('editor-texto').value;
-        if (casilla) editorObjetivo.insertBefore(casilla, editorObjetivo.firstChild);
-        if (window.editados.indexOf(editorObjetivo) === -1) window.editados.push(editorObjetivo);
-        marcar(editorObjetivo, true);
-      }
-      d.style.display = 'none';
-    };
-    document.getElementById('editor-no').onclick = function () { d.style.display = 'none'; };
-  }
-  function activarModo() {
-    var on = document.body.classList.toggle('modo-revision');
-    var btn = document.getElementById('rev-modo');
-    if (btn) { btn.textContent = on ? 'Desactivar modo revisión' : 'Activar modo revisión'; btn.classList.toggle('activo', on); }
-    if (!on) return;
-    document.querySelectorAll(SEL).forEach(function (el) {
-      if (el.querySelector(':scope > .chk-rev')) return;
-      var lab = document.createElement('label');
-      lab.className = 'chk-rev';
-      lab.title = 'Marcar bloque como revisado';
-      var box = document.createElement('input');
-      box.type = 'checkbox';
-      box.checked = el.hasAttribute('data-rev');
-      box.addEventListener('click', function (ev) { ev.stopPropagation(); });
-      box.addEventListener('change', function () { marcar(el, box.checked); });
-      lab.appendChild(box);
-      lab.appendChild(document.createTextNode(' revisar'));
-      el.insertBefore(lab, el.firstChild);
-      el.addEventListener('dblclick', function (ev) {
-        if (!document.body.classList.contains('modo-revision')) return;
-        ev.stopPropagation();
-        clearTimeout(el._tMarca);
-        abrirEditor(el);
-      });
-      el.addEventListener('click', function (ev) {
-        if (!document.body.classList.contains('modo-revision')) return;
-        if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'BUTTON')) return;
-        ev.stopPropagation();
-        if (ev.detail > 1) return;
-        clearTimeout(el._tMarca);
-        el._tMarca = setTimeout(function () {
-          var b = el.querySelector(':scope > .chk-rev input');
-          var nuevo = !el.hasAttribute('data-rev');
-          if (b) b.checked = nuevo;
-          marcar(el, nuevo);
-        }, 250);
-      });
-    });
-  }
-  function htmlLimpio() {
-    calc();
-    var clon = document.documentElement.cloneNode(true);
-    clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
-    var ed = clon.querySelector('#editor-bloque'); if (ed) ed.remove();
-    clon.querySelector('body').classList.remove('modo-revision');
-    var btn = clon.querySelector('#rev-modo');
-    if (btn) { btn.textContent = 'Activar modo revisión'; btn.classList.remove('activo'); }
-    return '<!DOCTYPE html>\n' + clon.outerHTML;
-  }
-  function descargar() {
-    var html = htmlLimpio();
-    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = document.title.replace(/[^\w\-áéíóúñ]+/gi, '-').slice(0, 80) + '.html';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  }
-  var SEL_ITEMS = 'p,h1,h2,h3,h4,li,td,th';
-  window.recogerMarcas = function () {
-    var marcas = [];
-    document.querySelectorAll('section.page').forEach(function (sec) {
-      var pag = sec.getAttribute('data-page');
-      var items = sec.querySelectorAll(SEL_ITEMS);
-      items.forEach(function (el, i) {
-        var editado = window.editados.indexOf(el) !== -1;
-        var inner = null;
-        var clon = el.cloneNode(true);
-        clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
-        var viejo = el._viejo || (clon.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-        if (editado) inner = clon.innerHTML;
-        marcas.push({ pagina: pag, indice: i,
-          fecha: el.getAttribute('data-fecha') || datosHerramienta().fecha,
-          marcado: el.hasAttribute('data-rev'),
-          editado: editado, inner: inner, viejo: viejo });
-      });
-    });
-    return marcas;
-  };
-  function guardar() {
-    descargar();
-  }
-  function init() {
-    calc();
-    var bm = document.getElementById('rev-modo'); if (bm) bm.addEventListener('click', activarModo);
-    var bd = document.getElementById('rev-descargar'); if (bd) bd.addEventListener('click', descargar);
-    var bg = document.getElementById('rev-guardar'); if (bg) bg.addEventListener('click', guardar);
-    var i = document.getElementById('rev-fecha'); if (i) i.addEventListener('change', calc);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
-</script>
+<script src="assets/revision.js" defer></script>
 </body>
 </html>

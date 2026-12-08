@@ -11,9 +11,11 @@ La primera extracción la generó una IA. Cada bloque del HTML se coteja a mano 
 | Archivo | Qué es |
 |---|---|
 | `Normativa ... Versión 2.0.pdf` | Fuente oficial. **No se edita.** |
-| `Normativa ... Versión 2.0.html` | Extracción literal navegable + marcas de revisión (`data-rev="ok"`) y % automático por JS. |
+| `Normativa ... Versión 2.0.html` | Extracción literal navegable + marcas de revisión (`data-rev="ok"`, `data-ia-duda`) y % automático por JS. Sin CSS/JS inline. |
+| `assets/revision.css` | Estilo de páginas, banner, marcas verdes y dudas IA naranjas. |
+| `assets/revision.js` | Conteo, modo revisión, editor y `window.recogerMarcas()` (incluye `duda`). |
 | `revisar_app.py` | App de escritorio (opcional) para ver, corregir y marcar bloques con clic. |
-| `convertir_md.py` | Genera `dist/*.md` (versión amigable para LLMs) desde el HTML. |
+| `convertir_md.py` | Genera `dist/*.md` (versión amigable para LLMs) desde el HTML, con `⚠️ [duda IA]` cuando aplica. |
 | `EJEMPLO-CONTRIBUCION.md` | Ejemplo paso a paso de una contribución. |
 
 ## Cómo contribuir
@@ -26,6 +28,6 @@ La app es **opcional**: puedes hacer todo a mano editando el `.html` (ver format
 
 Reglas: no se edita el PDF, se mantienen las palabras originales, sin paráfrasis.
 
-## Release (HTML + MD)
+## Release (HTML + MD + assets)
 
-Al publicar un release, el workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) genera el `.md` con `convertir_md.py` y adjunta el `.html` + el `.md` al release.
+Al publicar un release, el workflow [`.github/workflows/release.yml`](./.github/workflows/release.yml) genera el `.md` con `convertir_md.py` y adjunta el `.html` + el `.md` + `assets/` al release (el HTML sin sus `assets/` pierde estilo y conteo).
