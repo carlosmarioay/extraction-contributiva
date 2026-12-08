@@ -89,6 +89,13 @@ python revisar_app.py
 3. Pulsa `Guardar en archivo`. Parchea el `.html` en disco (correcciones + `data-rev="ok" data-fecha="..."`, sin reformatear) y recarga la vista.
 4. Revisa con `git diff` (deben salir solo tus líneas) y comitea.
 
+### Revisión con audio (QTextToSpeech, voz en español)
+
+- **Shift+clic** en un bloque lo lee en voz alta sin marcarlo (si tiene `data-ia-duda`, lee primero el motivo). Ideal para cotejar contra el PDF con la vista fija en el papel.
+- **🔊 Leer dudas** recorre en orden todos los bloques con `data-ia-duda`: desplaza la vista a cada uno, lo resalta y lee motivo + texto. **⏹** detiene.
+- Requiere voz en español (Windows la trae: Helena/Pablo/Laura); si no hay motor, el botón se deshabilita.
+- Ritmo normal (0.0).
+
 Notas:
 - No edites el `%` a mano, lo recalcula el JS al cargar.
 - Cuando llegue a `100%`, cambia `⚠️` por `✅` en el bloque global.

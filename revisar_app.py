@@ -12,7 +12,9 @@ import json
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QDate, QUrl, Slot
+from PySide6.QtCore import QDate, QLocale, QObject, QUrl, Slot
+from PySide6.QtTextToSpeech import QTextToSpeech
+from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWidgets import (
     QApplication, QDateEdit, QHBoxLayout, QLabel, QMainWindow,
     QMessageBox, QPushButton, QVBoxLayout, QWidget,
@@ -28,6 +30,21 @@ if not HTMLS:
 HTML = HTMLS[0]
 
 JS_MARCAS = "JSON.stringify(window.recogerMarcas())"
+
+
+class PuenteAudio(QObject):
+    """Puente QWebChannel: el JS le manda el texto del bloque y su duda."""
+
+    def __init__(self, hablar):
+        super().__init__()
+        self._hablar = hablar
+
+    @Slot(str, str)
+    def leer(self, texto, duda):
+        if duda:
+            self._hablar(f"Duda: {duda}. Texto: {texto}")
+        elif texto:
+            self._hablar(texto)
 
 
 class RevisarApp(QMainWindow):
@@ -50,8 +67,28 @@ class RevisarApp(QMainWindow):
         self.btn_guardar.clicked.connect(self.guardar)
         self.btn_guardar.setEnabled(False)
         lay.addWidget(self.btn_guardar)
+        self.btn_leer = QPushButton("🔊 Leer dudas")
+        self.btn_leer.setToolTip("Lee en voz alta los bloques con data-ia-duda, uno por uno (Shift+clic lee cualquier bloque)")
+        self.btn_leer.clicked.connect(self.leer_dudas)
+        self.btn_leer.setEnabled(False)
+        lay.addWidget(self.btn_leer)
+        self.btn_stop = QPushButton("⏹")
+        self.btn_stop.setToolTip("Detener lectura")
+        self.btn_stop.clicked.connect(self.detener_audio)
+        self.btn_stop.setEnabled(False)
+        lay.addWidget(self.btn_stop)
         self.lbl = QLabel("cargando…")
         lay.addWidget(self.lbl, stretch=1)
+
+        # Voz (QTextToSpeech): se prefiere motor con voz en español.
+        self.tts = self._crear_tts()
+        self.cola_audio = []
+        self.modo_dudas = False
+        self.total_dudas_audio = 0
+        if self.tts is not None:
+            self.tts.stateChanged.connect(self._audio_cambio)
+        else:
+            self.btn_leer.setToolTip("Sin motor de voz disponible")
 
         self.view = QWebEngineView()
         self.view.loadFinished.connect(self.al_arrancar)
@@ -70,10 +107,22 @@ class RevisarApp(QMainWindow):
         self.view.page().runJavaScript(
             "var h=document.getElementById('herramienta-revision');"
             "if(h)h.style.display='none';")
+        # Puente de audio para Shift+clic (solo funciona en esta app, no en navegador).
+        self.puente = PuenteAudio(self._hablar)
+        self.canal = QWebChannel(self.view.page())
+        self.canal.registerObject("puenteAudio", self.puente)
+        self.view.page().setWebChannel(self.canal)
+        self.view.page().runJavaScript(
+            "var s=document.createElement('script');"
+            "s.src='qrc:///qtwebchannel/qwebchannel.js';"
+            "s.onload=function(){new QWebChannel(qt.webChannelTransport,"
+            "function(ch){window.puenteAudio=ch.objects.puenteAudio;});};"
+            "document.head.appendChild(s);")
         self.actualizar_contador()
         self.btn_modo.setText("Activar modo revisión")
         self.actualizar_contador()
         self.btn_guardar.setEnabled(True)
+        self.btn_leer.setEnabled(self.tts is not None)
 
     def alternar_modo(self):
         # El estado real vive en la página (un reload lo apaga): se lee del DOM.
@@ -94,6 +143,79 @@ class RevisarApp(QMainWindow):
 
     def guardar(self):
         self.view.page().runJavaScript(JS_MARCAS, self.guardar_con_marcas)
+
+    # ---------- lectura en voz alta (QTextToSpeech) ----------
+    def _crear_tts(self):
+        for eng in QTextToSpeech.availableEngines():
+            if eng == "mock":
+                continue
+            try:
+                tts = QTextToSpeech(eng)
+            except Exception:
+                continue
+            es = [v for v in tts.availableVoices()
+                  if v.language() == QLocale.Language.Spanish]
+            if es:
+                tts.setVoice(es[0])
+                tts.setRate(0.0)
+                tts.setVolume(1.0)
+                return tts
+            tts.deleteLater()
+        try:
+            return QTextToSpeech()
+        except Exception:
+            return None
+
+    def _hablar(self, texto):
+        if self.tts is None or not (texto or "").strip():
+            return
+        if self.tts.state() == QTextToSpeech.State.Speaking:
+            self.cola_audio.append(texto)
+        else:
+            self.tts.say(texto)
+        self.btn_stop.setEnabled(True)
+
+    def _audio_cambio(self, estado):
+        if estado != QTextToSpeech.State.Ready:
+            return
+        if self.cola_audio:
+            self.tts.say(self.cola_audio.pop(0))
+            if self.modo_dudas:
+                idx = self.total_dudas_audio - len(self.cola_audio) - 1
+                self.view.page().runJavaScript(f"window.irADuda({idx})")
+                self.lbl.setText(f"🔊 {idx + 1}/{self.total_dudas_audio} dudas")
+        else:
+            self.btn_stop.setEnabled(False)
+            self.modo_dudas = False
+            self.actualizar_contador()
+
+    def detener_audio(self):
+        self.cola_audio.clear()
+        self.modo_dudas = False
+        if self.tts is not None:
+            self.tts.stop()
+        self.btn_stop.setEnabled(False)
+        self.actualizar_contador()
+
+    def leer_dudas(self):
+        self.view.page().runJavaScript(
+            "JSON.stringify(window.leerDudasLista())", self.leer_dudas_recibidas)
+
+    def leer_dudas_recibidas(self, res):
+        try:
+            dudas = json.loads(res or "[]")
+        except Exception:
+            return
+        if not dudas:
+            QMessageBox.information(self, "Sin dudas", "No hay bloques con data-ia-duda.")
+            return
+        self.cola_audio.clear()
+        self.modo_dudas = True
+        self.total_dudas_audio = len(dudas)
+        self.view.page().runJavaScript("window.irADuda(0)")
+        for n, d in enumerate(dudas):
+            self._hablar(f"Duda {n + 1} de {len(dudas)}. Motivo: {d['motivo']}. Texto: {d['texto']}")
+        self.lbl.setText(f"🔊 1/{len(dudas)} dudas")
 
     def guardar_con_marcas(self, res):
         if res is None:

@@ -112,6 +112,7 @@
         if (!document.body.classList.contains('modo-revision')) return;
         if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'BUTTON')) return;
         ev.stopPropagation();
+        if (ev.shiftKey) { leerEnVozAlta(el); return; }  // Shift+clic: escucha el bloque sin marcarlo
         if (ev.detail > 1) return;
         clearTimeout(el._tMarca);
         el._tMarca = setTimeout(function () {
@@ -144,6 +145,38 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   var SEL_ITEMS = 'p,h1,h2,h3,h4,li,td,th';
+  // --- Lectura en voz alta (la app de escritorio inyecta el puente; en navegador no hace nada) ---
+  function textoLimpio(el) {
+    var clon = el.cloneNode(true);
+    clon.querySelectorAll('.chk-rev').forEach(function (n) { n.remove(); });
+    return (clon.innerText || '').replace(/\s+/g, ' ').trim();
+  }
+  function leerEnVozAlta(el) {
+    if (!window.puenteAudio || !window.puenteAudio.leer) return;
+    window.puenteAudio.leer(textoLimpio(el), el.getAttribute('data-ia-duda') || '');
+  }
+  window.leerDudasLista = function () {
+    var out = [];
+    document.querySelectorAll('section.page').forEach(function (sec) {
+      var pag = sec.getAttribute('data-page');
+      sec.querySelectorAll(SEL_ITEMS).forEach(function (el, i) {
+        if (el.hasAttribute('data-ia-duda')) {
+          out.push({ pagina: pag, indice: i, texto: textoLimpio(el),
+            motivo: el.getAttribute('data-ia-duda') || '' });
+        }
+      });
+    });
+    return out;
+  };
+  window.irADuda = function (n) {
+    var els = document.querySelectorAll(SEL_DUDA);
+    var el = els[n];
+    if (!el) return false;
+    el.scrollIntoView({ block: 'center' });
+    el.style.outline = '3px solid #d97706';
+    setTimeout(function () { el.style.outline = ''; }, 3000);
+    return true;
+  };
   window.recogerMarcas = function () {
     var marcas = [];
     document.querySelectorAll('section.page').forEach(function (sec) {
