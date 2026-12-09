@@ -33,17 +33,20 @@ JS_MARCAS = "JSON.stringify(window.recogerMarcas())"
 
 
 class PuenteAudio(QObject):
-    """Puente QWebChannel: el JS le manda el texto del bloque y su duda."""
+    """Puente QWebChannel: el JS le manda el texto del bloque.
+
+    El motivo de la duda NO se lee (solo se muestra en pantalla con el
+    resaltado naranja); la voz lee únicamente el texto del bloque para
+    cotejarlo contra el PDF.
+    """
 
     def __init__(self, hablar):
         super().__init__()
         self._hablar = hablar
 
     @Slot(str, str)
-    def leer(self, texto, duda):
-        if duda:
-            self._hablar(f"Duda: {duda}. Texto: {texto}")
-        elif texto:
+    def leer(self, texto, _duda):
+        if texto:
             self._hablar(texto)
 
 
@@ -213,8 +216,8 @@ class RevisarApp(QMainWindow):
         self.modo_dudas = True
         self.total_dudas_audio = len(dudas)
         self.view.page().runJavaScript("window.irADuda(0)")
-        for n, d in enumerate(dudas):
-            self._hablar(f"Duda {n + 1} de {len(dudas)}. Motivo: {d['motivo']}. Texto: {d['texto']}")
+        for d in dudas:
+            self._hablar(f"{d['texto']}")
         self.lbl.setText(f"🔊 1/{len(dudas)} dudas")
 
     def guardar_con_marcas(self, res):

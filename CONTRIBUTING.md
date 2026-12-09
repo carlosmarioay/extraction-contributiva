@@ -91,8 +91,8 @@ python revisar_app.py
 
 ### Revisión con audio (QTextToSpeech, voz en español)
 
-- **Shift+clic** en un bloque lo lee en voz alta sin marcarlo (si tiene `data-ia-duda`, lee primero el motivo). Ideal para cotejar contra el PDF con la vista fija en el papel.
-- **🔊 Leer dudas** recorre en orden todos los bloques con `data-ia-duda`: desplaza la vista a cada uno, lo resalta y lee motivo + texto. **⏹** detiene.
+- **Shift+clic** en un bloque lo lee en voz alta sin marcarlo (lee solo el texto; el motivo de `data-ia-duda` se ve en pantalla con el resaltado naranja, no se lee). Ideal para cotejar contra el PDF con la vista fija en el papel.
+- **🔊 Leer dudas** recorre en orden todos los bloques con `data-ia-duda`: desplaza la vista a cada uno, lo resalta y lee su texto. **⏹** detiene.
 - Requiere voz en español (Windows la trae: Helena/Pablo/Laura); si no hay motor, el botón se deshabilita.
 - Ritmo normal (0.0).
 
