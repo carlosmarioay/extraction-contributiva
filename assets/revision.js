@@ -104,6 +104,8 @@
       el.insertBefore(lab, el.firstChild);
       el.addEventListener('dblclick', function (ev) {
         if (!document.body.classList.contains('modo-revision')) return;
+        if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'BUTTON')) return;
+        if (ev.target && ev.target.closest && ev.target.closest('.chk-rev')) return;
         ev.stopPropagation();
         clearTimeout(el._tMarca);
         abrirEditor(el);
@@ -111,6 +113,7 @@
       el.addEventListener('click', function (ev) {
         if (!document.body.classList.contains('modo-revision')) return;
         if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'BUTTON')) return;
+        if (ev.target && ev.target.closest && ev.target.closest('.chk-rev')) return;
         ev.stopPropagation();
         if (ev.shiftKey) { leerEnVozAlta(el); return; }  // Shift+clic: escucha el bloque sin marcarlo
         if (ev.detail > 1) return;
